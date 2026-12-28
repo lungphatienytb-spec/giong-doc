@@ -1,0 +1,86 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giọng đọc live</title>
+<style>
+:root{color-scheme:light dark;--a:#0f766e}
+body{font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;max-width:560px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:8px;border-radius:6px;border:1px solid #8886;max-width:100%}
+input[type=text],input[type=url],select{width:100%;box-sizing:border-box}
+button{background:var(--a);color:#fff;border:0}
+label{display:block;margin:10px 0}
+#log{list-style:none;padding:0;border-top:2px solid var(--a)}
+li{padding:6px 0;border-bottom:1px solid #8883;overflow-wrap:anywhere}
+</style>
+<h1>Giọng đọc live</h1>
+<input type="text" id="user" placeholder="Tên TikTok đang live, ví dụ @tenban">
+<p><button id="go">Kết nối và bật tiếng</button> <span id="status"></span></p>
+<label>Giọng đọc <select id="voice"></select></label>
+<label><input type="checkbox" id="readChat" checked> Đọc bình luận</label>
+<label><input type="checkbox" id="greet" checked> Chào người vào phòng</label>
+<label>Câu chào <input type="text" id="hello" value="Chào {ten} đã vào phòng"></label>
+<label>Câu cảm ơn quà <input type="text" id="thanks" value="Cảm ơn {ten} đã tặng {soluong} {qua}"></label>
+<label>Nhạc khi có quà (tải tệp) <input type="file" id="file" accept="audio/*"></label>
+<label>Hoặc link tệp nhạc (.mp3) <input type="url" id="link"></label>
+<label><input type="checkbox" id="ai"> Trợ lý AI gợi chuyện khi vắng</label>
+<input type="text" id="topic" placeholder="Chủ đề buổi live">
+<ul id="log"></ul>
+<script>
+const $ = id => document.getElementById(id);
+const queue = [], music = new Audio(), voiceAudio = new Audio();
+let busy = false, last = Date.now(), lastAi = 0, ideas = [], loading = false, ws;
+
+fetch('/voices').then(r => r.json()).then(l => l.forEach(v => $('voice').add(new Option(v, v))));
+
+function say(text) { if (queue.length < 10) queue.push(text); next(); }
+function next() {
+  if (busy || !queue.length) return;
+  busy = true;
+  voiceAudio.src = '/tts?' + new URLSearchParams({ text: queue.shift(), voice: $('voice').value });
+  const done = () => { busy = false; voiceAudio.onended = voiceAudio.onerror = null; next(); };
+  voiceAudio.onended = voiceAudio.onerror = done;
+  voiceAudio.play().catch(done);
+}
+function log(t) {
+  const li = document.createElement('li'); li.textContent = t; $('log').prepend(li);
+  if ($('log').children.length > 50) $('log').lastChild.remove();
+}
+const fill = (t, m) => t.replace('{ten}', m.name).replace('{qua}', m.gift).replace('{soluong}', m.count);
+
+$('go').onclick = () => {
+  ws?.close(); last = Date.now();
+  say('Đã bật giọng đọc');
+  // Safari: mở khóa trình phát nhạc ngay trong lần bấm
+  if (music.src) { music.muted = true; music.play().then(() => { music.pause(); music.muted = false; }).catch(() => { music.muted = false; }); }
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  ws.onopen = () => ws.send(JSON.stringify({ username: $('user').value }));
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'status') return $('status').textContent = m.text;
+    if (m.type === 'chat') { last = Date.now(); log(`${m.name}: ${m.text}`); if ($('readChat').checked) say(`${m.name} nói ${m.text}`); }
+    if (m.type === 'join' && $('greet').checked) say(fill($('hello').value, m));
+    if (m.type === 'follow') say(`Cảm ơn ${m.name} đã follow`);
+    if (m.type === 'gift') {
+      last = Date.now();
+      const t = fill($('thanks').value, m); log(t); say(t);
+      if (music.src) { music.currentTime = 0; music.play().catch(() => log('Không phát được nhạc')); }
+    }
+  };
+};
+$('file').onchange = e => { if (e.target.files[0]) music.src = URL.createObjectURL(e.target.files[0]); };
+$('link').onchange = e => { music.src = e.target.value; };
+
+setInterval(async () => {
+  const now = Date.now();
+  if (!$('ai').checked || ws?.readyState !== 1 || loading || now - last < 45000 || now - lastAi < 30000) return;
+  if (!ideas.length) {
+    loading = true;
+    try {
+      const r = await fetch('/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: $('topic').value }) });
+      const j = await r.json(); ideas = j.lines || []; if (j.error) log(j.error);
+    } catch { log('Gọi AI lỗi'); }
+    loading = false;
+  }
+  lastAi = Date.now();
+  const q = ideas.shift();
+  if (q) { log('Trợ lý AI: ' + q); say('Trợ lý AI hỏi: ' + q); }
+}, 5000);
+</script></html>
