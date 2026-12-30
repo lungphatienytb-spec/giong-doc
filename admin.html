@@ -1,23 +1,239 @@
-<!doctype html><html lang="vi"><title>Admin</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark}body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:560px;margin:auto;padding:14px}input,select,textarea,button{font:inherit;box-sizing:border-box;border-radius:10px;border:1px solid #3c554a;background:#14231e;color:inherit;padding:10px;width:100%;margin:4px 0}input[type=checkbox]{width:22px;height:22px;vertical-align:middle}button{background:#16866a;border:0;font-weight:600}label{display:block;margin:8px 0}audio{width:100%}nav,.row{display:flex;gap:6px}nav button{background:#29443a}nav .on{background:#16866a}.card{border:1px solid #2b4037;border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}[hidden]{display:none!important}</style>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin</title>
+<style>
+:root{color-scheme:dark}
+body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:700px;margin:auto;padding:14px}
+input,select,textarea,button{font:inherit;box-sizing:border-box;border-radius:10px;border:1px solid #3c554a;background:#14231e;color:inherit;padding:10px;width:100%;margin:4px 0}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+button{background:#16866a;border:0;font-weight:600;cursor:pointer}
+button.secondary{background:#29443a}
+button.danger{background:#87413c}
+label{display:block;margin:8px 0}
+nav,.row{display:flex;gap:6px;flex-wrap:wrap}
+.row>*{flex:1}
+.card{border:1px solid #2b4037;border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.muted{color:#a6b8af;font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;margin-right:4px}
+.b-ok{background:#1a5c44;color:#c9f7e4}
+.b-warn{background:#6b5417;color:#f7e9c9}
+.b-err{background:#6b2c2c;color:#f7c9c9}
+.b-muted{background:#3a4a44;color:#c9d5cf}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.stat{background:#14231e;border:1px solid #2b4037;border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:#a6b8af}
+</style>
+</head>
+<body>
+
 <h1>Quản lý key</h1>
-<div id="login"><input id="pass" type="password" placeholder="Mật khẩu ADMIN"><button id="go">Đăng nhập</button></div>
-<div id="app" hidden><div class="card"><input id="note" placeholder="Tên khách / số Zalo"><select id="days"><option value="7">7 ngày</option><option value="30" selected>30 ngày</option><option value="90">90 ngày</option><option value="365">1 năm</option></select><button id="make">Tạo key và chép tin nhắn</button><div id="made"></div></div>
-<input id="find" placeholder="Tìm khách"><p id="sum"></p><div id="list"></div></div>
+
+<div id="login">
+  <input id="pass" type="password" placeholder="Mật khẩu ADMIN">
+  <button id="go">Đăng nhập</button>
+</div>
+
+<div id="app" hidden>
+  <!-- Dashboard -->
+  <div class="stats" id="stats"></div>
+
+  <!-- Tạo key -->
+  <div class="card">
+    <h3>Tạo key mới</h3>
+    <input id="note" placeholder="Tên khách / số Zalo">
+    <div class="row">
+      <select id="tier">
+        <option value="AI_MC">KEY 2 – AI MC</option>
+        <option value="MUSIC">KEY 1 – MUSIC</option>
+      </select>
+      <select id="days">
+        <option value="7">7 ngày</option>
+        <option value="30" selected>30 ngày</option>
+        <option value="90">90 ngày</option>
+        <option value="365">1 năm</option>
+      </select>
+    </div>
+    <button id="make">Tạo key và chép tin nhắn</button>
+    <div id="made" class="muted"></div>
+  </div>
+
+  <!-- Bộ lọc -->
+  <div class="card">
+    <input id="find" placeholder="Tìm theo tên / key / Zalo…">
+    <div class="row">
+      <select id="filterStatus">
+        <option value="">Mọi trạng thái</option>
+        <option value="online">🟢 Đang live</option>
+        <option value="expiring">🟡 Sắp hết hạn (≤3 ngày)</option>
+        <option value="expired">🔴 Hết hạn</option>
+        <option value="blocked">🔒 Đã khóa</option>
+        <option value="inactive">⚪ Chưa kích hoạt</option>
+      </select>
+      <select id="filterTier">
+        <option value="">Mọi loại</option>
+        <option value="AI_MC">AI_MC</option>
+        <option value="MUSIC">MUSIC</option>
+      </select>
+      <select id="sortBy">
+        <option value="left">Còn ít ngày</option>
+        <option value="created">Mới tạo</option>
+        <option value="name">Tên A–Z</option>
+      </select>
+    </div>
+  </div>
+
+  <p id="sum" class="muted"></p>
+  <div id="list"></div>
+</div>
+
 <script>
-const $=id=>document.getElementById(id);let keys=[];
-async function api(p,body){const r=await fetch(p,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','x-admin-pass':encodeURIComponent($('pass').value)},body:body&&JSON.stringify(body)}),j=await r.json();if(!r.ok)throw new Error(j.error);return j;}
-const msg=k=>`Key của bạn: ${k}\nMở ${location.origin} rồi dán key vào.`;
-const copy=t=>navigator.clipboard.writeText(t).catch(()=>prompt('Chép:',t));
-const left=k=>Math.ceil((k.expiry-Date.now()/1000)/86400);
-function draw(){const q=$('find').value.toLowerCase();$('sum').textContent=`${keys.length} key · ${keys.filter(k=>k.online).length} đang live · ${keys.filter(k=>left(k)>0&&left(k)<=3).length} sắp hết hạn`;
- $('list').replaceChildren(...keys.filter(k=>k.note.toLowerCase().includes(q)).sort((a,b)=>left(a)-left(b)).map(k=>{const d=document.createElement('div');d.className='card';
- d.textContent=`${k.online?'🟢':k.blocked?'🔒':left(k)<=0?'🔴':left(k)<=3?'🟡':'⚪'} ${k.note||'Chưa ghi tên'} · ${left(k)>0?'còn '+left(k)+' ngày':'hết hạn'} · ${k.activated?'đã kích hoạt':'chưa dùng'}`;
- const row=document.createElement('div');row.className='row';
- const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;row.append(b);};
- const act=a=>api('/admin/key-action',{id:k.id,action:a}).then(load).catch(e=>alert(e.message));
- if(k.key)btn('Chép',()=>copy(msg(k.key)));btn('+30 ngày',()=>act('extend'));btn(k.blocked?'Mở':'Khóa',()=>act('lock'));btn('Đổi máy',()=>act('reset'));btn('Xóa',()=>confirm('Xóa key này?')&&act('delete'));d.append(row);return d;}));}
-const load=async()=>{keys=(await api('/admin/keys')).keys;draw();};
-$('go').onclick=()=>load().then(()=>{$('login').hidden=true;$('app').hidden=false;}).catch(e=>alert(e.message));
-$('make').onclick=async()=>{try{const {key}=await api('/admin/keys',{days:$('days').value,note:$('note').value});$('made').textContent=msg(key);copy(msg(key));$('note').value='';load();}catch(e){alert(e.message);}};
-$('find').oninput=draw;
-</script></html>
+const $ = id => document.getElementById(id);
+let keys = [];
+
+async function api(p, body) {
+  const r = await fetch(p, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-admin-pass': encodeURIComponent($('pass').value)
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+
+const msg = k => `Key của bạn: ${k}\nMở ${location.origin} rồi dán key vào.`;
+const copy = t => navigator.clipboard.writeText(t).catch(() => prompt('Chép:', t));
+const left = k => Math.ceil((k.expiry - Date.now() / 1000) / 86400);
+
+/* ═══════════════════ STATS ═══════════════════ */
+function drawStats() {
+  const online = keys.filter(k => k.online).length;
+  const expiring = keys.filter(k => { const l = left(k); return l > 0 && l <= 3; }).length;
+  const expired = keys.filter(k => left(k) <= 0).length;
+  const blocked = keys.filter(k => k.blocked).length;
+  const inactive = keys.filter(k => !k.activated).length;
+  $('stats').innerHTML = `
+    <div class="stat"><b>${keys.length}</b><span>Tổng key</span></div>
+    <div class="stat"><b>${online}</b><span>🟢 Đang live</span></div>
+    <div class="stat"><b>${expiring}</b><span>🟡 Sắp hết hạn</span></div>
+    <div class="stat"><b>${expired}</b><span>🔴 Hết hạn</span></div>
+    <div class="stat"><b>${blocked}</b><span>🔒 Đã khóa</span></div>
+    <div class="stat"><b>${inactive}</b><span>⚪ Chưa kích hoạt</span></div>
+  `;
+}
+
+/* ═══════════════════ CARD ═══════════════════ */
+function drawCard(k) {
+  const l = left(k);
+  const status = k.online ? '<span class="badge b-ok">🟢 Đang live</span>'
+    : k.blocked ? '<span class="badge b-err">🔒 Đã khóa</span>'
+    : l <= 0 ? '<span class="badge b-err">🔴 Hết hạn</span>'
+    : l <= 3 ? '<span class="badge b-warn">🟡 Sắp hết hạn</span>'
+    : '<span class="badge b-muted">⚪ Hoạt động</span>';
+
+  const tierBadge = `<span class="badge ${k.tier === 'AI_MC' ? 'b-ok' : 'b-muted'}">${k.tier || '?'}</span>`;
+
+  const d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = `
+    <div>${status}${tierBadge} <b>${k.note || 'Chưa ghi tên'}</b></div>
+    <div class="muted">Key: ${k.key ? k.key.slice(0, 24) + '…' : '—'}</div>
+    <div class="muted">Tạo: ${k.createdAt ? new Date(k.createdAt).toLocaleDateString('vi-VN') : '—'}
+      · Hết hạn: ${new Date(k.expiry * 1000).toLocaleDateString('vi-VN')}
+      · Còn: ${l > 0 ? l + ' ngày' : 'hết hạn'}</div>
+    <div class="muted">Thiết bị: ${k.activated ? 'đã kích hoạt (' + (k.deviceHash || '') + ')' : 'chưa kích hoạt'}
+      · Đổi máy hôm nay: ${k.moves || 0}/3</div>
+  `;
+
+  const row = document.createElement('div');
+  row.className = 'row';
+  const btn = (t, fn, cls = '') => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    if (cls) b.className = cls;
+    b.onclick = fn;
+    row.append(b);
+  };
+  const act = (a, extra = {}) => api('/admin/key-action', { id: k.id, action: a, ...extra }).then(load).catch(e => alert(e.message));
+
+  if (k.key) btn('Chép key', () => copy(k.key));
+  if (k.key) btn('Chép tin nhắn', () => copy(msg(k.key)));
+  btn('+30 ngày', () => act('extend', { days: 30 }));
+  btn(k.blocked ? 'Mở khóa' : 'Khóa', () => act('lock'));
+  btn('Đổi máy', () => act('reset'));
+  btn('Reset lượt đổi', () => act('reset-moves'));
+  btn('Xóa', () => confirm('Xóa key này?') && act('delete'), 'danger');
+  d.append(row);
+  return d;
+}
+
+/* ═══════════════════ FILTER + RENDER ═══════════════════ */
+function applyFilter() {
+  const q = $('find').value.toLowerCase().trim();
+  const st = $('filterStatus').value;
+  const tier = $('filterTier').value;
+  const sort = $('sortBy').value;
+
+  let list = keys.filter(k => {
+    if (q && !(k.note || '').toLowerCase().includes(q) && !(k.key || '').toLowerCase().includes(q)) return false;
+    if (tier && k.tier !== tier) return false;
+    const l = left(k);
+    if (st === 'online' && !k.online) return false;
+    if (st === 'expiring' && !(l > 0 && l <= 3)) return false;
+    if (st === 'expired' && l > 0) return false;
+    if (st === 'blocked' && !k.blocked) return false;
+    if (st === 'inactive' && k.activated) return false;
+    return true;
+  });
+
+  list.sort((a, b) => {
+    if (sort === 'left') return a.expiry - b.expiry;
+    if (sort === 'created') return (b.createdAt || 0) - (a.createdAt || 0);
+    if (sort === 'name') return (a.note || '').localeCompare(b.note || '');
+    return 0;
+  });
+
+  $('sum').textContent = `${list.length}/${keys.length} key · ${keys.filter(k => k.online).length} đang live · ${keys.filter(k => { const l = left(k); return l > 0 && l <= 3; }).length} sắp hết hạn`;
+  $('list').replaceChildren(...list.map(drawCard));
+}
+
+const load = async () => {
+  keys = (await api('/admin/keys')).keys;
+  drawStats();
+  applyFilter();
+};
+
+/* ═══════════════════ EVENTS ═══════════════════ */
+$('go').onclick = () => load()
+  .then(() => { $('login').hidden = true; $('app').hidden = false; })
+  .catch(e => alert(e.message));
+
+$('make').onclick = async () => {
+  try {
+    const { key } = await api('/admin/keys', {
+      days: $('days').value,
+      tier: $('tier').value,
+      note: $('note').value
+    });
+    $('made').textContent = msg(key);
+    copy(msg(key));
+    $('note').value = '';
+    load();
+  } catch (e) { alert(e.message); }
+};
+
+$('find').oninput = applyFilter;
+$('filterStatus').onchange = applyFilter;
+$('filterTier').onchange = applyFilter;
+$('sortBy').onchange = applyFilter;
+</script>
+</body>
+</html>
