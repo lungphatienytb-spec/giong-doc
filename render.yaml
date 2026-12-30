@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: giong-doc-live-v2
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.1
+      - key: ADMIN_PASS
+        sync: false
+      - key: SIGN_API_KEY
+        sync: false
+      - key: AI_URL
+        sync: false
+      - key: AI_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ZALO_NUMBER
+        value: 0388889636
+      - key: PUBLIC_BASE_URL
+        sync: false
