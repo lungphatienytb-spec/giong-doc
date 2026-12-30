@@ -42,19 +42,25 @@ const LN=new Intl.DisplayNames(['vi'],{type:'language'});let V=[],pend=[];
 const el=(t,p={})=>Object.assign(document.createElement(t),p);
 document.querySelectorAll('[data-v]').forEach(d=>{const id=d.dataset.v,lang=el('select'),sel=el('select',{id}),b=el('button',{textContent:'🔊 Nghe thử'});
  lang.onchange=()=>{fill(id,lang.value);save();};b.onclick=()=>new Audio(url('/api/say')+'&voice='+sel.value+'&text='+encodeURIComponent({vi:'Xin chào cả nhà'}[lang.value]||'Hello 123')).play();d.append(el('label',{textContent:d.dataset.n}),lang,sel,b);});
-function fill(id,l,val){$(id).replaceChildren(...V.filter(v=>v[1].split('-')[0]===l).map(v=>new Option(`${v[0].split('-').pop().replace('Neural','')} · ${v[1]} ${v[2]==='Female'?'Nữ':v[2]==='Male'?'Nam':''}`,v[0])));if(val)$(id).value=val;}
-async function voices(c){V=await api('/api/voices');const langs=[...new Set(V.map(v=>v[1].split('-')[0]))].map(l=>[LN.of(l),l]).sort((a,b)=>a[0].localeCompare(b[0]));
- for(const [n,l] of langs){$('trTarget').add(new Option(n,l));$('idleLanguage').add(new Option(n,l));}$('trTarget').value='vi';
- document.querySelectorAll('[data-v]').forEach(d=>{const id=d.dataset.v,l=(c[id]||'vi-').split('-')[0];d.querySelector('select').replaceChildren(...langs.map(x=>new Option(x[0],x[1])));d.querySelector('select').value=l;fill(id,l,c[id]);});}
-let G={},IMG={};
-function gifts(){const names=Object.keys(G).sort((a,b)=>G[a]-G[b]);$('grid').replaceChildren(...names.map(n=>{const b=el('button',{onclick:()=>{$('gname').value=n;$('grid').hidden=true;}});b.style.cssText='width:31%;margin:1%;vertical-align:top';if(IMG[n])b.append(el('img',{src:IMG[n],width:44,height:44}),el('br'));b.append(`${n} · ${G[n]} xu`);return b;}));if(!names.length)$('grid').textContent='Bấm Bắt đầu khi đang live để tải danh sách quà.';}
+const DEF={vi:'vi-VN',en:'en-US',zh:'zh-CN',ja:'ja-JP',ko:'ko-KR',th:'th-TH',id:'id-ID',es:'es-ES',fr:'fr-FR',de:'de-DE',pt:'pt-BR'};
+const norm=v=>v&&v!=='auto'?(v.includes('-')?v:DEF[v]||v):v;
+function fill(id,l,val){const list=V.filter(v=>v[1]===l);$(id).replaceChildren(...list.map(v=>new Option(`${v[0].split('-').pop().replace('Neural','')} · ${v[2]==='Female'?'Nữ':v[2]==='Male'?'Nam':''}`,v[0])));if(list.some(v=>v[0]===val))$(id).value=val;if(!list.length)$(id).add(new Option('⚠ Chưa có giọng cho ngôn ngữ này',''));}
+const picker=id=>document.querySelector(`[data-v="${id}"] select`);
+async function voices(c){V=await api('/api/voices');const langs=[...new Set(V.map(v=>v[1]))].map(l=>[LN.of(l),l]).sort((a,b)=>a[0].localeCompare(b[0]));
+ for(const id of ['trTarget','idleLanguage']){c[id]=norm(c[id]);for(const [n,l] of langs)$(id).add(new Option(n,l));}$('trTarget').value='vi-VN';
+ document.querySelectorAll('[data-v]').forEach(d=>{const id=d.dataset.v,l=c[id]?c[id].split('-').slice(0,-1).join('-'):'vi-VN';picker(id).replaceChildren(...langs.map(x=>new Option(x[0],x[1])));picker(id).value=l;fill(id,l,c[id]);});}
+for(const [from,to] of [['trTarget','trVoice'],['idleLanguage','idleVoice']])$(from).addEventListener('change',()=>{const l=$(from).value;if(l!=='auto'){picker(to).value=l;fill(to,l);}save();});
+let G={},IMG={},pickId='',list=[];
+async function gifts(){$('grid').textContent='Đang tải...';try{list=await api('/api/gifts');}catch(e){$('grid').textContent=e.message;return;}
+ $('grid').replaceChildren(...list.map(g=>{const b=el('button',{onclick:()=>{$('gname').value=g.name;pickId=g.id;G[g.name]=g.xu;$('grid').hidden=true;}});b.style.cssText='width:31%;margin:1%;vertical-align:top';if(g.img)b.append(el('img',{src:g.img,width:44,height:44}),el('br'));b.append(`${g.name} · ${g.xu} xu`);return b;}));if(!list.length)$('grid').textContent='Chưa có dữ liệu quà. Bấm Bắt đầu khi đang live một lần để lưu.';}
+$('gname').addEventListener('input',()=>pickId='');
 const got=(id)=>{pend.push(id);$('pend').textContent=`Đã có ${pend.length} âm thanh`;};
-async function fromUrl(u){try{got((await api('/api/from-url',{url:u})).id);}catch(e){alert(e.message);}}
+async function fromUrl(u){let n=0;const t=setInterval(()=>$('pend').textContent=`⏳ Đang tải và cắt âm thanh... ${++n} giây`,1000);$('addLink').disabled=true;try{const {id}=await api('/api/from-url',{url:u});clearInterval(t);got(id);$('pend').textContent+=' ✅';}catch(e){clearInterval(t);$('pend').textContent='❌ '+e.message;}$('addLink').disabled=false;}
 $('pick').onclick=()=>{$('grid').hidden=false;gifts();};
 $('addLink').onclick=()=>fromUrl($('link').value.trim());
 $('find').onclick=async()=>{try{const l=await api_q($('q').value);$('found').replaceChildren(...l.map(x=>{const r=el('div',{className:'row'});r.append(el('button',{textContent:'▶ '+x.name,onclick:()=>new Audio(x.url).play()}),el('button',{textContent:'+ Thêm',onclick:()=>fromUrl(x.url)}));return r;}));if(!l.length)$('found').textContent='Không có kết quả';}catch(e){alert(e.message);}};
 const api_q=async q=>{const r=await fetch(url('/api/mi')+'&q='+encodeURIComponent(q)),j=await r.json();if(!r.ok)throw new Error(j.error);return j;};
-$('try').onclick=()=>api('/api/test',{gift:$('gname').value,xu:+$('min').value||G[$('gname').value]||1});
+$('try').onclick=()=>api('/api/test',{id:pickId,gift:$('gname').value,xu:+$('min').value||G[$('gname').value]||1});
 $('gen').onclick=async()=>{$('script').textContent='Đang viết...';try{$('script').textContent=Object.values(await api('/api/generate-script',cfg())).flat().join('\n');}catch(e){$('script').textContent=e.message;}};
 const url=p=>p+'?key='+encodeURIComponent(key)+'&deviceId='+device;
 async function api(p,body){const file=body instanceof Blob;const r=await fetch(url(p),body===undefined?{}:{method:'POST',headers:{'Content-Type':file?'application/octet-stream':'application/json'},body:file?body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j;}
@@ -74,7 +80,7 @@ function draw(){$('rules').replaceChildren(...rules.map((r,i)=>{const d=document
  const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;row.append(b);};
  btn('Nghe',()=>new Audio(url('/api/sound/'+r.sounds[0])).play());btn('Xóa',()=>{rules.splice(i,1);draw();save();});d.append(row);return d;}));}
 $('add').onclick=async()=>{const gift=$('gname').value.trim(),min=+$('min').value,max=+$('max').value;if(!gift&&!min)return alert('Chọn quà hoặc nhập số xu');
- try{for(const f of $('file').files)got((await api('/api/sound',f)).id);if(!pend.length)return alert('Chưa có âm thanh');rules.push({id:String(Date.now()),gift,min,max,sounds:pend,mode:'sequential'});pend=[];$('pend').textContent='';$('file').value=$('gname').value='';draw();save();}catch(e){alert(e.message);}};
+ try{for(const f of $('file').files)got((await api('/api/sound',f)).id);if(!pend.length)return alert('Chưa có âm thanh');rules.push({id:String(Date.now()),gift,giftId:pickId,min,max,sounds:pend,mode:'sequential'});pend=[];$('pend').textContent='';$('file').value=$('gname').value='';draw();save();}catch(e){alert(e.message);}};
 $('start').onclick=async()=>{if(!$('user').value.trim())return alert('Nhập tên TikTok');$('radio').src=url('/api/radio')+'&t='+Date.now();$('radio').play().catch(()=>{});
  try{await api('/api/start',cfg());$('status').textContent='Đang kết nối...';}catch(e){$('status').textContent=e.message;}};
 $('stop').onclick=()=>api('/api/skip',{});
