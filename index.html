@@ -7,7 +7,7 @@
 <title>Giọng đọc live</title>
 <style>
 :root{color-scheme:dark}
-body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:600px;margin:auto;padding:14px}
+body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:620px;margin:auto;padding:14px}
 input,select,textarea,button{font:inherit;box-sizing:border-box;border-radius:10px;border:1px solid #3c554a;background:#14231e;color:inherit;padding:10px;width:100%;margin:4px 0}
 input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 button{background:#16866a;border:0;font-weight:600;cursor:pointer}
@@ -18,7 +18,8 @@ label{display:block;margin:8px 0}
 audio{width:100%}
 nav,.row{display:flex;gap:6px}
 .row>*{flex:1}
-nav button{background:#29443a}
+nav{overflow:auto;padding-bottom:4px}
+nav button{background:#29443a;white-space:nowrap;width:auto;padding:8px 12px;border-radius:99px}
 nav .on{background:#16866a}
 .card{border:1px solid #2b4037;border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
 [hidden]{display:none!important}
@@ -32,10 +33,22 @@ nav .on{background:#16866a}
 .b-range{background:#4a2c5c;color:#e6c9f7}
 .b-count{background:#3a4a44;color:#c9d5cf}
 .b-mode{background:#6b5417;color:#f7e9c9}
-.sound-list{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.sound-list{display:flex;flex-direction:column;gap:4px;margin:6px 0;max-height:220px;overflow:auto;padding-right:2px}
 .sound-item{display:flex;gap:6px;align-items:center;background:#0f1f1a;border:1px solid #2b4037;border-radius:8px;padding:6px 8px;font-size:13px}
-.sound-item b{flex:1;font-weight:500}
+.sound-item b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sound-item button{width:auto;margin:0;padding:4px 8px;font-size:12px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
+.stat{background:#14231e;border:1px solid #2b4037;border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:#a6b8af}
+.gift-row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #30443b;padding:8px 0;font-size:13px}
+.gift-row img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:#0f1f1a}
+.gift-row .info{flex:1;min-width:0}
+.gift-row .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gift-row .num{text-align:right;white-space:nowrap}
+.idle-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4a5c55;margin-right:6px}
+.idle-dot.on{background:#3ddb9e}
+.idle-dot.wait{background:#e8c15a}
 </style>
 </head>
 <body>
@@ -64,6 +77,7 @@ nav .on{background:#16866a}
     <button data-t="t2">Quà</button>
     <button data-t="t3">MC AI</button>
     <button data-t="t5">Dịch</button>
+    <button data-t="t6">Thống kê</button>
     <button data-t="t4">Nhật ký</button>
   </nav>
 
@@ -97,7 +111,7 @@ nav .on{background:#16866a}
     <div class="card">
       <h3 style="margin:0 0 6px" id="formTitle">Thêm luật quà mới</h3>
 
-      <button id="pick">🎁 Chọn quà có ảnh</button>
+      <button id="pick" class="secondary">🎁 Chọn quà có ảnh</button>
       <div id="giftPicker" hidden>
         <input id="giftSearch" placeholder="Tìm tên quà hoặc nhập số xu…">
         <div class="row">
@@ -185,8 +199,9 @@ nav .on{background:#16866a}
     <pre id="script" style="white-space:pre-wrap"></pre>
     <label><input type="checkbox" id="reply"> Trả lời bình luận</label>
     <label><input type="checkbox" id="ai"> Gợi chuyện khi vắng</label>
-    <label>Vắng bao nhiêu giây <input id="idle" type="number" value="45"></label>
-    <label>Giãn cách trả lời (giây) <input id="replyCooldown" type="number" value="10"></label>
+    <label>Vắng bao nhiêu giây <input id="idle" type="number" value="20"></label>
+    <label>Giãn cách trả lời (giây) <input id="replyCooldown" type="number" value="5"></label>
+    <label>Khoảng cách giữa 2 lần gợi chuyện (giây) <input id="idleRepeat" type="number" value="30"></label>
     <select id="preset">
       <option value="">Chọn mẫu thử thách</option>
       <option>Chạy địa hình theo mét</option>
@@ -197,6 +212,28 @@ nav .on{background:#16866a}
     <textarea id="challenge" placeholder="Luật thử thách, ví dụ: tặng quà là nhảy"></textarea>
     <textarea id="topic" placeholder="Đang live gì"></textarea>
     <textarea id="style" placeholder="Phong cách MC: hài hước, hào hứng..."></textarea>
+
+    <div class="card">
+      <b>Trạng thái MC</b>
+      <p class="muted"><span id="idleDot" class="idle-dot"></span><span id="idleStatus">Chưa bật</span></p>
+    </div>
+  </section>
+
+  <!-- ═══ TAB THỐNG KÊ ═══ -->
+  <section id="t6" hidden>
+    <h3 style="margin:0 0 6px">Thống kê quà đã nhận</h3>
+    <p class="muted">Lưu 7 ngày gần nhất, tự động xóa khi quá hạn.</p>
+    <div class="stat-grid">
+      <div class="stat"><b id="stTotalGifts">0</b><span>Tổng lượt quà</span></div>
+      <div class="stat"><b id="stTotalXu">0</b><span>Tổng xu</span></div>
+      <div class="stat"><b id="stRevenue">0₫</b><span>Doanh thu ước tính</span></div>
+      <div class="stat"><b id="stKinds">0</b><span>Loại quà</span></div>
+    </div>
+    <div class="row">
+      <button id="stRefresh" class="secondary">↻ Làm mới</button>
+      <button id="stClear" class="danger">Xóa lịch sử</button>
+    </div>
+    <div id="giftStats"></div>
   </section>
 
   <!-- ═══ TAB NHẬT KÝ ═══ -->
@@ -221,7 +258,7 @@ nav .on{background:#16866a}
 
 <script>
 const $ = id => document.getElementById(id);
-const F = 'user chat translate trTarget trMode trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate music bigOnly reply ai idle replyCooldown challenge topic style'.split(' ');
+const F = 'user chat translate trTarget trMode trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate music bigOnly reply ai idle idleRepeat replyCooldown challenge topic style'.split(' ');
 
 let device = localStorage.getItem('gdl_device');
 if (!device) {
@@ -231,9 +268,9 @@ if (!device) {
 
 let key = localStorage.getItem('gdl_key') || '';
 let rules = [], ready = false, timer;
-let editingIndex = -1;      // -1 = thêm mới, >=0 = đang sửa rule
-let pend = [];              // âm thanh chờ lưu cho rule hiện tại
-let soundMeta = {};         // id -> { name, size } để hiển thị
+let editingIndex = -1;
+let pend = [];
+let soundMeta = {};
 
 const LN = new Intl.DisplayNames(['vi'], { type: 'language' });
 let V = [], allGifts = [];
@@ -245,6 +282,20 @@ function toast(msg, ms = 3000) {
   t.hidden = false;
   clearTimeout(t._t);
   t._t = setTimeout(() => t.hidden = true, ms);
+}
+
+/* ═══════════════════ THỨ TỰ NGÔN NGỮ ═══════════════════ */
+const LANG_PRIORITY = ['vi', 'en'];   // Việt + Anh lên đầu
+
+function sortLangs(list) {
+  return list.sort((a, b) => {
+    const ai = LANG_PRIORITY.indexOf(a[1]);
+    const bi = LANG_PRIORITY.indexOf(b[1]);
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+    return a[0].localeCompare(b[0]);
+  });
 }
 
 /* ═══════════════════ VOICE PICKERS ═══════════════════ */
@@ -285,10 +336,10 @@ const picker = id => document.querySelector(`[data-v="${id}"] select`);
 
 async function voices(c) {
   V = await api('/api/voices');
-  const langs = [...new Set(V.map(v => v[1].split('-')[0]))]
+  let langs = [...new Set(V.map(v => v[1].split('-')[0]))]
     .filter(l => !BANNED_LANGS.has(l.toLowerCase()))
-    .map(l => [LN.of(l), l])
-    .sort((a, b) => a[0].localeCompare(b[0]));
+    .map(l => [LN.of(l), l]);
+  langs = sortLangs(langs);
 
   for (const id of ['trTarget', 'idleLanguage']) {
     c[id] = norm(c[id]);
@@ -404,7 +455,6 @@ function renderPending() {
 
 /* ═══════════════════ UPLOAD / LINK ═══════════════════ */
 async function uploadFile(f) {
-  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
   const r = await fetch(url('/api/sound'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' },
@@ -679,8 +729,27 @@ $('stop').onclick = () => api('/api/skip', {});
 $('gen').onclick = async () => {
   $('script').textContent = 'Đang viết...';
   try {
-    $('script').textContent = Object.values(await api('/api/generate-script', cfg())).flat().join('\n');
-  } catch (e) { $('script').textContent = e.message; }
+    const res = await api('/api/generate-script', cfg());
+    if (res && res.raw) {
+      $('script').textContent = res.raw;
+    } else if (res && typeof res === 'object') {
+      const lines = [];
+      for (const [k, v] of Object.entries(res)) {
+        if (Array.isArray(v)) {
+          lines.push(`【${k}】`);
+          v.forEach(x => lines.push('• ' + x));
+        } else {
+          lines.push(`【${k}】`);
+          lines.push(String(v));
+        }
+      }
+      $('script').textContent = lines.join('\n');
+    } else {
+      $('script').textContent = String(res);
+    }
+  } catch (e) {
+    $('script').textContent = '❌ ' + e.message;
+  }
 };
 
 $('preset').onchange = e => {
@@ -698,7 +767,87 @@ document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
     x.classList.toggle('on', x === b);
     $(x.dataset.t).hidden = x !== b;
   });
+  if (b.dataset.t === 't6') loadStats();
 });
+
+/* ═══════════════════ THỐNG KÊ QUÀ ═══════════════════ */
+const STATS_KEY = 'gdl_gift_stats';
+const STATS_TTL = 7 * 86400 * 1000;   // 7 ngày
+
+function loadStatsRaw() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STATS_KEY) || '[]');
+    const now = Date.now();
+    const filtered = raw.filter(x => now - x.ts < STATS_TTL);
+    if (filtered.length !== raw.length) {
+      localStorage.setItem(STATS_KEY, JSON.stringify(filtered));
+    }
+    return filtered;
+  } catch { return []; }
+}
+
+function saveStatsRaw(list) {
+  localStorage.setItem(STATS_KEY, JSON.stringify(list));
+}
+
+function addGiftStat(name, xu, count = 1, img = '') {
+  if (!name) return;
+  const list = loadStatsRaw();
+  list.push({ name, xu: Number(xu) || 0, count, img, ts: Date.now() });
+  saveStatsRaw(list);
+  if (!$('t6').hidden) loadStats();
+}
+
+function loadStats() {
+  const list = loadStatsRaw();
+  const byName = {};
+  let totalGifts = 0, totalXu = 0;
+
+  for (const x of list) {
+    totalGifts += x.count;
+    totalXu += x.xu * x.count;
+    if (!byName[x.name]) byName[x.name] = { name: x.name, count: 0, xu: 0, img: x.img || '' };
+    byName[x.name].count += x.count;
+    byName[x.name].xu += x.xu * x.count;
+    if (x.img) byName[x.name].img = x.img;
+  }
+
+  const sorted = Object.values(byName).sort((a, b) => b.xu - a.xu);
+
+  $('stTotalGifts').textContent = totalGifts;
+  $('stTotalXu').textContent = totalXu;
+  $('stKinds').textContent = sorted.length;
+  // Doanh thu ước tính: 1 xu ≈ 1.000đ (tùy chỉnh nếu cần)
+  $('stRevenue').textContent = (totalXu * 1000).toLocaleString('vi-VN') + '₫';
+
+  $('giftStats').replaceChildren(...sorted.map(g => {
+    const row = document.createElement('div');
+    row.className = 'gift-row';
+    row.innerHTML = `
+      ${g.img ? `<img src="${g.img}" alt="">` : ''}
+      <div class="info">
+        <b>${g.name}</b>
+        <span class="muted">${g.count} lượt · ${g.xu.toLocaleString('vi-VN')} xu</span>
+      </div>
+      <div class="num">
+        <b>${(g.xu * 1000).toLocaleString('vi-VN')}₫</b>
+        <span class="muted">ước tính</span>
+      </div>
+    `;
+    return row;
+  }));
+
+  if (!sorted.length) {
+    $('giftStats').innerHTML = '<p class="muted">Chưa có quà nào trong 7 ngày gần đây.</p>';
+  }
+}
+
+$('stRefresh').onclick = loadStats;
+$('stClear').onclick = () => {
+  if (!confirm('Xóa toàn bộ lịch sử quà?')) return;
+  localStorage.removeItem(STATS_KEY);
+  loadStats();
+};
 
 /* ═══════════════════ LOGS ═══════════════════ */
 let allLogs = [];
@@ -726,18 +875,46 @@ function renderLogs() {
   }));
 }
 
-/* ═══════════════════ POLLING ═══════════════════ */
+/* ═══════════════════ POLLING + TRẠNG THÁI MC ═══════════════════ */
+let lastState = { status: '', queue: 0, now: null };
+
 setInterval(async () => {
   if (!ready || document.hidden) return;
   try {
     const s = await api('/api/state');
     $('status').textContent = `${s.status} · còn ${s.days} ngày${s.now ? ' · ▶ ' + s.now : ''}`;
+
+    // Cập nhật trạng thái MC idle
+    const dot = $('idleDot'), txt = $('idleStatus');
+    if (!dot) return;
+    if (!$('ai').checked) {
+      dot.className = 'idle-dot';
+      txt.textContent = 'Chưa bật gợi chuyện';
+    } else if (s.status !== 'Đã kết nối') {
+      dot.className = 'idle-dot';
+      txt.textContent = 'Chưa kết nối TikTok';
+    } else if (s.now) {
+      dot.className = 'idle-dot on';
+      txt.textContent = 'Đang nói: ' + s.now;
+    } else {
+      dot.className = 'idle-dot wait';
+      txt.textContent = 'Đang chờ phòng vắng…';
+    }
+
+    // Ghi nhận quà vào thống kê
+    if (s.lastGift && s.lastGift.ts > (lastState.lastGiftTs || 0)) {
+      addGiftStat(s.lastGift.name, s.lastGift.xu, s.lastGift.count || 1, s.lastGift.img || '');
+      lastState.lastGiftTs = s.lastGift.ts;
+    }
+
     allLogs = (s.log || []).map(t => typeof t === 'string' ? { type: 'info', text: t } : t);
     renderLogs();
   } catch (e) { $('status').textContent = e.message; }
-}, 3500);
+}, 2000);
 
+/* ═══════════════════ KHỞI ĐỘNG ═══════════════════ */
 if (key) { $('key').value = key; login(); }
+loadStats();
 </script>
 </body>
 </html>
