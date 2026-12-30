@@ -75,7 +75,6 @@ const keyRecord = key => {
   return db.licenses[hash(normalizeKey(key))] || null;
 };
 
-// ✅ ĐÃ SỬA: trả đúng tier từ record
 const tierOf = key => {
   const rec = keyRecord(key);
   if (!rec || rec.blocked || rec.expiry <= Date.now() / 1000) return null;
@@ -285,7 +284,7 @@ const auth = (req, res, next) => {
   if (!device || rec.deviceHash !== hash(device))
     return res.status(403).json({ error: 'Thiết bị chưa được kích hoạt bằng key này' });
   req.key = key;
-  req.tier = rec.tier || 'MUSIC';   // ✅ ĐÃ SỬA
+  req.tier = rec.tier || 'MUSIC';
   req.dir = path.join(DATA, hash(key));
   fs.mkdirSync(req.dir, { recursive: true });
   next();
@@ -305,7 +304,8 @@ function session(key) {
       status: 'Chưa kết nối', live: null, retry: null,
       processing: false, playlistCursor: {}, history: [],
       silencePos: 0, gen: 0, idleRecent: [], replying: false,
-      radioRes: null
+      radioRes: null,
+      lastGift: null
     };
     try {
       s.cfg = JSON.parse(fs.readFileSync(path.join(DATA, hash(key), 'config.json'), 'utf8'));
@@ -439,6 +439,15 @@ function giftEvent(s, dir, m) {
   const thankOn = !!s.cfg.gift;
   const sound = musicOn ? getSound(s, dir, m.gift, m.xu, m.id) : null;
   const thanks = thankOn ? fill(s.cfg.thanks || 'Cảm ơn {ten} đã tặng {soluong} {qua}', m) : '';
+
+  // ✅ Ghi nhận quà cho tab Thống kê
+  s.lastGift = {
+    name: m.gift,
+    xu: m.xu,
+    count: m.count,
+    img: s.img?.[m.gift] || '',
+    ts: Date.now()
+  };
 
   note(s, `GIFT ${m.name} ×${m.count} ${m.gift} = ${m.xu} xu`, 'gift');
 
@@ -647,7 +656,6 @@ async function connect(s, dir) {
     }
   });
 
-  // ✅ ĐÃ SỬA: gift thường (type 2) xử lý ngay, streak (type 1) chờ repeatEnd
   live.on(WebcastEvent.GIFT, d => {
     const g = d.giftDetails || d.gift || d;
     const isStreak = (g.giftType ?? g.type) === 1;
@@ -675,7 +683,6 @@ async function connect(s, dir) {
     s.status = 'Đã kết nối';
     note(s, `Đã kết nối TikTok @${s.user}`, 'info');
 
-    // ✅ Gọi fetchAvailableGifts ngay sau khi connect
     live.fetchAvailableGifts?.().then(list => {
       for (const g of list || []) {
         const name = g.name || g.giftName;
@@ -700,7 +707,6 @@ async function connect(s, dir) {
 app.post('/api/config', (req, res) => {
   const s = session(req.key);
   const body = req.body || {};
-  // ✅ Chặn tính năng AI nếu key MUSIC
   if (req.tier !== 'AI_MC') {
     for (const k of ['reply', 'ai', 'translate', 'mcName', 'idleLanguage', 'trTarget']) {
       if (body[k]) delete body[k];
@@ -761,7 +767,8 @@ app.get('/api/state', (req, res) => {
     days: Math.ceil((keyRecord(req.key).expiry - Date.now() / 1000) / 86400),
     tier: req.tier,
     queue: s.queue.length + (s.playQueue?.length || 0),
-    now: s.now ? s.now.text?.slice(0, 60) : null
+    now: s.now ? s.now.text?.slice(0, 60) : null,
+    lastGift: s.lastGift
   });
 });
 
@@ -776,7 +783,6 @@ app.get('/api/voices', async (req, res) => {
   const out = [];
   const seenIds = new Set();
 
-  // 1. Edge TTS (bỏ tiếng Trung)
   try {
     const l = await new MsEdgeTTS().getVoices();
     for (const v of l) {
@@ -790,7 +796,6 @@ app.get('/api/voices', async (req, res) => {
     console.warn('Không lấy được giọng Edge:', e.message);
   }
 
-  // 2. VieNeu (giọng Việt mở rộng)
   if (VIENEU_URL) {
     try {
       const r = await fetch(VIENEU_URL + '/voices', { signal: AbortSignal.timeout(5000) });
@@ -807,7 +812,6 @@ app.get('/api/voices', async (req, res) => {
     }
   }
 
-  // 3. DongLao (giọng Việt mở rộng)
   if (DONGLAO_URL) {
     try {
       const r = await fetch(DONGLAO_URL + '/voices', { signal: AbortSignal.timeout(5000) });
@@ -1017,9 +1021,8 @@ app.get('/api/radio', (req, res) => {
 
     sent += chunk.length;
     const ok = res.write(chunk);
-    if (!ok) return; // backpressure — chờ drain
+    if (!ok) return;
 
-    // AI idle line (chỉ khi key AI_MC và bật ai)
     if (req.tier === 'AI_MC' && s.cfg.ai && s.status === 'Đã kết nối' &&
         !s.now && !s.playQueue.length &&
         Date.now() - s.last > Math.max(15, Number(s.cfg.idle) || 45) * 1000 &&
@@ -1034,7 +1037,7 @@ app.get('/api/radio', (req, res) => {
     }
   }, 100);
 
-  res.on('drain', () => { /* tiết tấu tiếp tục ở timer */ });
+  res.on('drain', () => {});
   res.on('close', () => {
     clearInterval(timer);
     if (s.radioRes === res) {
@@ -1047,7 +1050,7 @@ app.get('/api/radio', (req, res) => {
           s.live?.disconnect();
           sessions.delete(req.key);
         }
-      }, 5 * 60 * 1000);   // 5 phút
+      }, 5 * 60 * 1000);
     }
   });
 });
