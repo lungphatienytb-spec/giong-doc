@@ -1,117 +1,83 @@
 <!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ADMIN – Giọng đọc live V2</title>
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color-scheme:dark;background:#0b1512;color:#edf5f1}
-*{box-sizing:border-box}body{max-width:850px;margin:30px auto;padding:0 16px 60px}
-.card{background:#14231e;border:1px solid #2b4037;border-radius:15px;padding:18px;margin:14px 0}
-h1{font-size:26px}h2{font-size:19px;margin:0 0 14px}
-label{display:block;margin:12px 0;font-size:14px}
-input,select,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #496057;background:#0c1914;color:#f3faf6;width:100%}
-button{background:#16866a;border:0;font-weight:650;cursor:pointer;margin:5px 0}
-button:disabled{opacity:.55;cursor:wait}.secondary{background:#29443a}.danger{background:#87413c}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}
-.muted{color:#a6b8af;font-size:13px}.notice{padding:10px;border-radius:9px;background:#332b17;color:#f4dda0}
-.keyout,.rule{overflow-wrap:anywhere;background:#09120f;padding:11px;border-radius:9px;margin:8px 0}
+*{box-sizing:border-box}body{max-width:900px;margin:25px auto;padding:0 16px 60px}
+.card{background:#14231e;border:1px solid #2b4037;border-radius:15px;padding:17px;margin:13px 0}
+h1{font-size:25px}h2{font-size:18px;margin:0 0 12px}
+label{display:block;margin:11px 0;font-size:14px}
+input,select,button{font:inherit;border-radius:9px;padding:10px;border:1px solid #496057;background:#0c1914;color:#f3faf6;width:100%}
+button{background:#16866a;border:0;font-weight:650;cursor:pointer;margin:4px 0}
+button:disabled{opacity:.6;cursor:wait}.secondary{background:#29443a}.danger{background:#87413c}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px}
+.muted{color:#a6b8af;font-size:13px}.keyout,.rule{overflow-wrap:anywhere;background:#09120f;padding:11px;border-radius:9px;margin:8px 0}
+.keyout{font-size:15px;user-select:all}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 [hidden]{display:none!important}
-</style>
-</head>
-<body>
+</style></head><body>
 <h1>ADMIN – Quản lý key</h1>
-<p class="muted">Trang quản trị riêng. Khách hàng tiếp tục sử dụng trang chính tại đường dẫn /.</p>
-<section class="card">
-  <h2>Đăng nhập quản trị</h2>
-  <label>Mật khẩu ADMIN<input type="password" id="adminPass" autocomplete="current-password"></label>
-  <button id="adminLogin">Đăng nhập quản trị</button>
-  <p id="adminMsg" class="muted" aria-live="polite"></p>
-</section>
+<p class="muted">Trang quản trị riêng. Trang khách sử dụng tại đường dẫn /.</p>
+<section class="card"><h2>Đăng nhập quản trị</h2>
+<label>Mật khẩu ADMIN<input id="adminPass" type="password" autocomplete="current-password"></label>
+<button id="adminLogin">Đăng nhập quản trị</button><p id="adminMsg" class="muted" aria-live="polite"></p></section>
 <main id="adminPanel" hidden>
-  <section class="card">
-    <h2>Tạo key thủ công</h2>
-    <label>Loại key<select id="newTier"><option value="MUSIC">KEY 1 – MUSIC</option><option value="AI_MC">KEY 2 – AI MC</option></select></label>
-    <label>Số ngày<input id="newDays" type="number" min="1" max="3650" value="30"></label>
-    <label>Ghi chú khách hàng<input id="newNote" maxlength="160"></label>
-    <button id="createKey">Tạo key</button>
-    <p id="newKey" class="keyout"></p>
-  </section>
-  <section class="card">
-    <h2>Thao tác key</h2>
-    <label>Key đầy đủ<input id="manageKey" autocomplete="off"></label>
-    <label>Số ngày gia hạn<input id="extendDays" type="number" min="1" value="30"></label>
-    <div class="grid">
-      <button id="lockKey" class="danger">Khóa key</button>
-      <button id="unlockKey" class="secondary">Mở khóa</button>
-      <button id="resetDevice" class="secondary">Reset thiết bị</button>
-      <button id="extendKey">Gia hạn</button>
-    </div>
-  </section>
-  <section class="card">
-    <div class="grid"><h2>Danh sách key</h2><button id="refreshKeys" class="secondary">Tải danh sách key</button></div>
-    <div id="keyList"></div>
-  </section>
-</main>
+<section class="card"><h2>Tạo key cho khách</h2>
+<label>Gói sử dụng<select id="newTier"><option value="MUSIC">KEY 1 – MUSIC</option><option value="AI_MC">KEY 2 – AI MC</option></select></label>
+<label>Thời hạn (ngày)<input id="newDays" type="number" min="1" max="3650" value="30"></label>
+<label>Ghi chú khách hàng<input id="newNote" maxlength="160" placeholder="Tên khách / ghi chú nội bộ"></label>
+<button id="createKey">Tạo key mới</button>
+<div id="newKeyWrap" hidden><p><b>KEY VỪA TẠO – GỬI NGUYÊN CHUỖI NÀY CHO KHÁCH</b></p><div id="newKey" class="keyout"></div><div class="grid"><button id="copyKey" class="secondary">Sao chép key</button><button id="copyMessage" class="secondary">Sao chép tin nhắn gửi khách</button></div><p id="newKeyInfo" class="muted"></p></div>
+</section>
+<section class="card"><h2>Quản lý key đã cấp</h2>
+<label>Nhập nguyên key khách đang dùng<input id="manageKey" autocomplete="off"></label>
+<label>Số ngày gia hạn<input id="extendDays" type="number" min="1" max="3650" value="30"></label>
+<div class="grid"><button id="lockKey" class="danger">Khóa key</button><button id="unlockKey" class="secondary">Mở khóa</button><button id="resetDevice" class="secondary">Reset thiết bị</button><button id="extendKey">Gia hạn</button></div>
+<button id="refreshKeys" class="secondary">Tải lại danh sách key</button><div id="keyList"></div>
+</section></main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id);
-let adminPass='';
-async function adminFetch(url,body){
-  const response=await fetch(url,{
-    method:body===undefined?'GET':'POST',
-    headers:{'Content-Type':'application/json','x-admin-pass':adminPass},
-    body:body===undefined?undefined:JSON.stringify(body),
-    cache:'no-store'
-  });
-  const raw=await response.text();
-  let data={};
-  try{data=raw?JSON.parse(raw):{};}catch{throw new Error(`Máy chủ trả dữ liệu không hợp lệ (HTTP ${response.status}).`);}
-  if(!response.ok)throw new Error(data.error||`Lỗi HTTP ${response.status}`);
-  return data;
+const $=id=>document.getElementById(id);let adminPass='',lastKey='',lastTier='',lastDays=0;
+async function api(url,body){
+ const r=await fetch(url,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json','x-admin-pass':adminPass},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+ const raw=await r.text();let j={};try{j=raw?JSON.parse(raw):{};}catch{throw new Error(`Máy chủ trả dữ liệu không hợp lệ (HTTP ${r.status}).`);}
+ if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);return j;
 }
-async function refreshKeys(){
-  const data=await adminFetch('/admin/keys');
-  $('keyList').replaceChildren(...data.keys.map(k=>{
-    const d=document.createElement('div');d.className='rule';
-    d.textContent=`${k.id}… | ${k.tier} | ${k.blocked?'Đã khóa':'Hoạt động'} | ${k.activated?'Đã gắn thiết bị':'Chưa kích hoạt'} | ${new Date(k.expiry*1000).toLocaleDateString('vi-VN')} | ${k.note||''}`;
-    return d;
-  }));
-  $('adminMsg').textContent=`Đăng nhập thành công · ${data.keys.length} key`;
+async function refresh(){
+ const j=await api('/admin/keys');$('keyList').replaceChildren(...j.keys.map(k=>{
+  const d=document.createElement('div');d.className='rule';
+  d.textContent=`${k.id}… | ${k.tier} | ${k.blocked?'ĐÃ KHÓA':'Hoạt động'} | ${k.activated?'Đã kích hoạt':'Chưa kích hoạt'} | Hết hạn: ${new Date(k.expiry*1000).toLocaleDateString('vi-VN')} | ${k.note||''}`;
+  return d;
+ }));
+ $('adminMsg').textContent=`Đăng nhập thành công · ${j.total??j.keys.length} key`;
 }
-$('adminLogin').addEventListener('click',async()=>{
-  const button=$('adminLogin'),message=$('adminMsg');
-  adminPass=$('adminPass').value;
-  if(!adminPass){message.textContent='Hãy nhập mật khẩu ADMIN.';return;}
-  button.disabled=true;button.textContent='Đang kiểm tra...';message.textContent='Đang kết nối máy chủ...';
-  try{
-    await adminFetch('/admin/login',{pass:adminPass});
-    $('adminPanel').hidden=false;
-    await refreshKeys();
-  }catch(e){adminPass='';$('adminPanel').hidden=true;message.textContent=e.message||'Không đăng nhập được.';}
-  finally{button.disabled=false;button.textContent='Đăng nhập quản trị';}
-});
-$('createKey').addEventListener('click',async()=>{
-  try{
-    const data=await adminFetch('/admin/keys',{tier:$('newTier').value,days:Number($('newDays').value),note:$('newNote').value});
-    $('newKey').textContent=data.key;
-    try{await navigator.clipboard.writeText(data.key);}catch{}
-    await refreshKeys();
-  }catch(e){$('adminMsg').textContent=e.message;alert(e.message);}
-});
-async function keyAction(action){
-  try{
-    await adminFetch('/admin/key-action',{key:$('manageKey').value.trim(),action,days:Number($('extendDays').value)});
-    $('adminMsg').textContent='Đã thực hiện: '+action;
-    await refreshKeys();
-  }catch(e){$('adminMsg').textContent=e.message;alert(e.message);}
+$('adminLogin').onclick=async()=>{
+ const b=$('adminLogin');adminPass=$('adminPass').value;
+ if(!adminPass){$('adminMsg').textContent='Hãy nhập mật khẩu ADMIN.';return;}
+ b.disabled=true;b.textContent='Đang kiểm tra...';$('adminMsg').textContent='Đang kết nối máy chủ...';
+ try{await api('/admin/login',{pass:adminPass});$('adminPanel').hidden=false;await refresh();}
+ catch(e){$('adminMsg').textContent=e.message;$('adminPanel').hidden=true;adminPass='';}
+ finally{b.disabled=false;b.textContent='Đăng nhập quản trị';}
+};
+$('adminPass').onkeydown=e=>{if(e.key==='Enter')$('adminLogin').click();};
+$('createKey').onclick=async()=>{
+ const b=$('createKey');b.disabled=true;b.textContent='Đang tạo key...';
+ try{
+  const j=await api('/admin/keys',{tier:$('newTier').value,days:Number($('newDays').value),note:$('newNote').value});
+  lastKey=j.key;lastTier=j.tier;lastDays=j.days;$('newKey').textContent=j.key;
+  $('newKeyInfo').textContent=`Gói ${j.tier} · ${j.days} ngày · Hết hạn ${new Date(j.expiry*1000).toLocaleString('vi-VN')}. Hãy lưu key ngay, máy chủ chỉ lưu bản băm nên không thể xem lại toàn bộ key sau khi rời trang.`;
+  $('newKeyWrap').hidden=false;$('manageKey').value=j.key;
+  try{await navigator.clipboard.writeText(j.key);$('adminMsg').textContent='Đã tạo key và sao chép vào clipboard.';}catch{$('adminMsg').textContent='Đã tạo key. Nhấn “Sao chép key” để gửi khách.';}
+  await refresh();
+ }catch(e){$('adminMsg').textContent=e.message;alert(e.message);}
+ finally{b.disabled=false;b.textContent='Tạo key mới';}
+};
+$('copyKey').onclick=async()=>{if(!lastKey)return;try{await navigator.clipboard.writeText(lastKey);$('adminMsg').textContent='Đã sao chép key.';}catch{$('adminMsg').textContent='Không truy cập được clipboard; hãy chọn và sao chép chuỗi key hiển thị.';}};
+$('copyMessage').onclick=async()=>{if(!lastKey)return;const msg=`Key Giọng đọc live V2\nGói: ${lastTier}\nThời hạn: ${lastDays} ngày\nKey: ${lastKey}\nMở trang: ${location.origin}/`;try{await navigator.clipboard.writeText(msg);$('adminMsg').textContent='Đã sao chép tin nhắn gửi khách.';}catch{$('adminMsg').textContent='Không truy cập được clipboard.';}};
+async function action(action){
+ const key=$('manageKey').value.replace(/\s+/g,'');if(!key){$('adminMsg').textContent='Nhập key đầy đủ trước.';return;}
+ try{await api('/admin/key-action',{key,action,days:Number($('extendDays').value)});$('adminMsg').textContent='Đã thực hiện: '+action;await refresh();}
+ catch(e){$('adminMsg').textContent=e.message;alert(e.message);}
 }
-$('lockKey').onclick=()=>keyAction('lock');
-$('unlockKey').onclick=()=>keyAction('unlock');
-$('resetDevice').onclick=()=>keyAction('reset-device');
-$('extendKey').onclick=()=>keyAction('extend');
-$('refreshKeys').onclick=()=>refreshKeys().catch(e=>$('adminMsg').textContent=e.message);
-$('adminPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('adminLogin').click();});
-</script>
-</body>
-</html>
+$('lockKey').onclick=()=>action('lock');$('unlockKey').onclick=()=>action('unlock');$('resetDevice').onclick=()=>action('reset-device');$('extendKey').onclick=()=>action('extend');
+$('refreshKeys').onclick=()=>refresh().catch(e=>$('adminMsg').textContent=e.message);
+</script></body></html>

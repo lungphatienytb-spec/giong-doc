@@ -14,16 +14,46 @@ const {
 } = process.env;
 if (!ADMIN_PASS || ADMIN_PASS.length < 12) throw new Error('Cần đặt ADMIN_PASS tối thiểu 12 ký tự trong Environment.');
 if (!SIGN_API_KEY) console.warn('SIGN_API_KEY chưa được cấu hình; kết nối TikTok có thể bị giới hạn.');
-const DATA = path.resolve('data');
+const DATA = path.resolve(process.env.DATA_DIR || 'data');
 fs.mkdirSync(DATA, { recursive: true });
 const execFileAsync = promisify(execFile);
 const dbFile = path.join(DATA, 'licenses.json');
-const readDb = () => { try { return JSON.parse(fs.readFileSync(dbFile, 'utf8')); } catch { return { licenses: {} }; } };
-const writeDb = db => { const tmp = dbFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 2), { mode: 0o600 }); fs.renameSync(tmp, dbFile); };
+const readDb = () => {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || !parsed.licenses || typeof parsed.licenses !== 'object') {
+      throw new Error('Cấu trúc licenses.json không hợp lệ');
+    }
+    return parsed;
+  } catch (error) {
+    if (error.code === 'ENOENT') return { licenses: {} };
+    console.error('Không đọc được cơ sở dữ liệu key:', error.message);
+    throw new Error('Không đọc được dữ liệu key. Kiểm tra ổ đĩa lưu trữ trên Render.');
+  }
+};
+const writeDb = db => {
+  const tmp = dbFile + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, dbFile);
+};
 const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 const sign = value => crypto.createHmac('sha256', ADMIN_PASS).update(String(value)).digest('hex').slice(0, 16);
-const makeKey = (tier, days) => { const exp = Math.floor(Date.now()/1000) + Math.min(Math.max(+days || 30, 1), 3650)*86400; const id = crypto.randomBytes(5).toString('hex'); const raw = `${tier}-${exp}-${id}`; return `${raw}-${sign(raw)}`; };
-const keyRecord = key => { const db=readDb(); return db.licenses[hash(key)] || null; };
+const normalizeKey = value => String(value || '').replace(/\s+/g, '');
+const makeKey = (tier, days) => {
+  const exp = Math.floor(Date.now()/1000) + Math.min(Math.max(Number(days) || 30, 1), 3650)*86400;
+  const id = crypto.randomBytes(5).toString('hex');
+  const raw = `${tier}-${exp}-${id}`;
+  return { key: `${raw}-${sign(raw)}`, exp };
+};
+const validKeySignature = key => {
+  const parts = normalizeKey(key).split('-');
+  if (parts.length !== 4) return false;
+  const [tier, expText, id, signature] = parts;
+  if (!['MUSIC','AI_MC'].includes(tier) || !/^\d+$/.test(expText) || !/^[a-f0-9]{10}$/i.test(id)) return false;
+  const raw = `${tier}-${expText}-${id}`;
+  return signature === sign(raw) && Number(expText) > Math.floor(Date.now()/1000);
+};
+const keyRecord = key => { const db=readDb(); return db.licenses[hash(normalizeKey(key))] || null; };
 const tierOf = key => { const rec=keyRecord(key); return rec && !rec.blocked && rec.expiry > Date.now()/1000 ? rec.tier : null; };
 const voiceMap = {
   'vi-VN-HoaiMyNeural':'vi-VN-HoaiMyNeural','vi-VN-NamMinhNeural':'vi-VN-NamMinhNeural',
@@ -54,25 +84,49 @@ app.get('/health',(req,res)=>res.json({ok:true,service:'giong-doc-live-v2'}));
 const adminAuth=(req,res,next)=>{ if(req.get('x-admin-pass')!==ADMIN_PASS) return res.status(401).json({error:'Không có quyền quản trị'}); next(); };
 app.post('/admin/login',(req,res)=>{ if(req.body?.pass!==ADMIN_PASS) return res.status(401).json({error:'Sai mật khẩu'}); res.json({ok:true}); });
 app.post('/admin/keys',adminAuth,(req,res)=>{
-  const tier=['MUSIC','AI_MC'].includes(req.body?.tier)?req.body.tier:null; if(!tier) return res.status(400).json({error:'Loại key không hợp lệ'});
-  const days=Math.min(Math.max(Number(req.body.days)||30,1),3650), key=makeKey(tier,days), db=readDb();
-  db.licenses[hash(key)]={tier,expiry:Math.floor(Date.now()/1000)+days*86400,blocked:false,deviceHash:null,createdAt:Date.now(),note:String(req.body.note||'').slice(0,160)}; writeDb(db);
-  res.json({key,tier,days});
+  const tier=['MUSIC','AI_MC'].includes(req.body?.tier)?req.body.tier:null;
+  if(!tier) return res.status(400).json({error:'Loại key không hợp lệ'});
+  const requestedDays=Number(req.body?.days ?? 30);
+  if(!Number.isFinite(requestedDays) || requestedDays < 1 || requestedDays > 3650) {
+    return res.status(400).json({error:'Số ngày phải từ 1 đến 3650'});
+  }
+  const days=Math.floor(requestedDays);
+  const generated=makeKey(tier,days), db=readDb();
+  db.licenses[hash(generated.key)]={
+    tier, expiry:generated.exp, blocked:false, deviceHash:null,
+    createdAt:Date.now(), note:String(req.body?.note||'').slice(0,160)
+  };
+  writeDb(db);
+  res.status(201).json({key:generated.key,tier,days,expiry:generated.exp,activated:false,blocked:false});
 });
-app.get('/admin/keys',adminAuth,(req,res)=>{ const db=readDb(); res.json({keys:Object.entries(db.licenses).map(([id,v])=>({id:id.slice(0,12),tier:v.tier,expiry:v.expiry,blocked:v.blocked,activated:!!v.deviceHash,createdAt:v.createdAt,note:v.note||''}))}); });
+app.get('/admin/keys',adminAuth,(req,res)=>{
+  const db=readDb();
+  const keys=Object.entries(db.licenses).map(([id,v])=>({
+    id:id.slice(0,12), tier:v.tier, expiry:v.expiry, blocked:!!v.blocked,
+    activated:!!v.deviceHash, createdAt:v.createdAt, note:v.note||''
+  })).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  res.json({keys,total:keys.length});
+});
 app.post('/admin/key-action',adminAuth,(req,res)=>{
-  const {key,action,days}=req.body||{}, db=readDb(), id=hash(key||''), rec=db.licenses[id]; if(!rec) return res.status(404).json({error:'Không tìm thấy key'});
+  const {action,days}=req.body||{}, key=normalizeKey(req.body?.key), db=readDb(), id=hash(key), rec=db.licenses[id]; if(!rec) return res.status(404).json({error:'Không tìm thấy key'});
   if(action==='lock') rec.blocked=true; else if(action==='unlock') rec.blocked=false; else if(action==='reset-device') rec.deviceHash=null;
   else if(action==='extend') rec.expiry=Math.max(rec.expiry,Math.floor(Date.now()/1000))+Math.min(Math.max(+days||30,1),3650)*86400;
   else return res.status(400).json({error:'Thao tác không hợp lệ'});
   writeDb(db); res.json({ok:true});
 });
 app.post('/api/activate',(req,res)=>{
-  const key=String(req.body?.key||''), device=String(req.body?.deviceId||''); const db=readDb(), id=hash(key), rec=db.licenses[id];
-  if(!rec||rec.blocked||rec.expiry<=Date.now()/1000) return res.status(401).json({error:'Key không hợp lệ, đã khóa hoặc hết hạn'});
-  if(!/^[a-zA-Z0-9_-]{20,100}$/.test(device)) return res.status(400).json({error:'Mã thiết bị không hợp lệ'});
-  const dh=hash(device); if(rec.deviceHash && rec.deviceHash!==dh) return res.status(403).json({error:'Key đã kích hoạt trên thiết bị khác. Liên hệ ADMIN để reset thiết bị.'});
-  if(!rec.deviceHash){rec.deviceHash=dh;rec.activatedAt=Date.now();writeDb(db);} res.json({ok:true,tier:rec.tier,days:Math.ceil((rec.expiry-Date.now()/1000)/86400)});
+  const key=normalizeKey(req.body?.key), device=String(req.body?.deviceId||'').trim();
+  if(!key) return res.status(400).json({error:'Bạn chưa nhập key.'});
+  if(!validKeySignature(key)) return res.status(401).json({error:'Key không đúng định dạng, chữ ký không hợp lệ hoặc đã hết hạn.'});
+  if(!/^[a-zA-Z0-9_-]{20,100}$/.test(device)) return res.status(400).json({error:'Mã thiết bị không hợp lệ. Hãy tải lại trang rồi thử lại.'});
+  const db=readDb(), rec=db.licenses[hash(key)];
+  if(!rec) return res.status(401).json({error:'Không tìm thấy key trong hệ thống. Nếu key vừa tạo sau lần deploy gần nhất, hãy kiểm tra Persistent Disk trên Render.'});
+  if(rec.blocked) return res.status(403).json({error:'Key này đã bị ADMIN khóa.'});
+  if(rec.expiry<=Date.now()/1000) return res.status(401).json({error:'Key này đã hết hạn.'});
+  const dh=hash(device);
+  if(rec.deviceHash && rec.deviceHash!==dh) return res.status(403).json({error:'Key đã kích hoạt trên thiết bị khác. Hãy nhờ ADMIN reset thiết bị.'});
+  if(!rec.deviceHash){rec.deviceHash=dh;rec.activatedAt=Date.now();writeDb(db);}
+  res.json({ok:true,tier:rec.tier,days:Math.ceil((rec.expiry-Date.now()/1000)/86400),activated:true});
 });
 const sessions=new Map();
 function session(key){let s=sessions.get(key);if(!s){s={key,user:'',tier:tierOf(key),cfg:{},queue:[],playQueue:[],now:null,pos:0,log:[],gifts:{},pending:[],last:Date.now(),lastAi:0,used:0,day:'',status:'Chưa kết nối',live:null,retry:null,processing:false,playlistCursor:{}};sessions.set(key,s);}return s;}
