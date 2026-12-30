@@ -12,7 +12,22 @@
 <section id="tab-logs" class="tab card" hidden><h2>Nhật ký hoạt động</h2><div id="log" class="log"></div></section></section>
 <section id="admin" hidden><div class="card"><h2>ADMIN – Quản lý key</h2><label>Mật khẩu ADMIN<input type="password" id="adminPass" autocomplete="current-password"></label><button id="adminLogin">Đăng nhập quản trị</button><p id="adminMsg" class="muted"></p></div><div id="adminPanel" hidden><div class="card"><h2>Tạo key thủ công</h2><label>Loại key<select id="newTier"><option value="MUSIC">KEY 1 – MUSIC</option><option value="AI_MC">KEY 2 – AI MC</option></select></label><label>Số ngày<input id="newDays" type="number" min="1" value="30"></label><label>Ghi chú khách hàng<input id="newNote"></label><button id="createKey">Tạo key</button><p id="newKey" class="keyout"></p></div><div class="card"><h2>Thao tác key</h2><label>Key đầy đủ<input id="manageKey"></label><label>Số ngày gia hạn<input id="extendDays" type="number" value="30"></label><div class="grid"><button id="lockKey" class="danger">Khóa key</button><button id="unlockKey" class="secondary">Mở khóa</button><button id="resetDevice" class="secondary">Reset thiết bị</button><button id="extendKey">Gia hạn</button></div></div><button id="refreshKeys" class="secondary">Tải danh sách key</button><div id="keyList" class="log"></div></div></section>
 <script>
-const $=id=>document.getElementById(id);const params=new URLSearchParams(location.search);if(params.has('admin') || location.pathname === '/admin'){$('activation').hidden=true;$('admin').hidden=false;}
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+function showAdminPage(){
+  const activation=$('activation');
+  const admin=$('admin');
+  const path=window.location.pathname.replace(/\/+$/, '') || '/';
+  if(params.has('admin') || path === '/admin'){
+    if(activation) activation.hidden=true;
+    if(admin) admin.hidden=false;
+  }
+}
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', showAdminPage, {once:true});
+}else{
+  showAdminPage();
+}
 const fields=['user','chat','join','hello','helloLanguage','helloVoice','helloRate','helloCooldown','follow','gift','thanks','banned','voice','rate','music','bigOnly','mcName','topic','challenge','rulesText','giftChallengeMap','style','activity','reply','ai','idleLanguage','idleVoice','idleRate','idleRepeat','idleStyle','idlePrompt','translateToVi','idle','scriptNotes'];
 const deviceId=(()=>{let x=localStorage.getItem('gdl_device');if(!x){x=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');localStorage.setItem('gdl_device',x);}return x;})();let key=localStorage.getItem('gdl_key')||'',tier='MUSIC',rules=JSON.parse(localStorage.getItem('gdl_rules')||'[]'),running=false;
 const cfg=()=>Object.fromEntries(fields.map(id=>{const e=$(id);return [id,e.type==='checkbox'?e.checked:e.value];}));
