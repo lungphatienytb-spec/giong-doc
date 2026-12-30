@@ -1,3 +1,19 @@
-{"name":"giong-doc","type":"module","scripts":{"start":"node server.js"},"engines":{"node":">=20.11"},
-"dependencies":{"express":"^4.21.0","ffmpeg-static":"^5.2.0","tiktok-live-connector":"^2.0.0","msedge-tts":"^2.0.0"},
-"optionalDependencies":{"youtube-dl-exec":"^3.0.0"}}
+{
+  "name": "giong-doc",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ffmpeg-static": "^5.2.0",
+    "tiktok-live-connector": "^2.0.0",
+    "msedge-tts": "^2.0.0"
+  },
+  "optionalDependencies": {
+    "youtube-dl-exec": "^3.0.0"
+  }
+}
