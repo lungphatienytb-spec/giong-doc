@@ -1,91 +1,743 @@
-<!doctype html><html lang="vi"><title>Giọng đọc live</title><meta name="apple-mobile-web-app-capable" content="yes"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark}body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:560px;margin:auto;padding:14px}input,select,textarea,button{font:inherit;box-sizing:border-box;border-radius:10px;border:1px solid #3c554a;background:#14231e;color:inherit;padding:10px;width:100%;margin:4px 0}input[type=checkbox]{width:22px;height:22px;vertical-align:middle}button{background:#16866a;border:0;font-weight:600}label{display:block;margin:8px 0}audio{width:100%}nav,.row{display:flex;gap:6px}nav button{background:#29443a}nav .on{background:#16866a}.card{border:1px solid #2b4037;border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}[hidden]{display:none!important}</style>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Giọng đọc live</title>
+<style>
+:root{color-scheme:dark}
+body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:600px;margin:auto;padding:14px}
+input,select,textarea,button{font:inherit;box-sizing:border-box;border-radius:10px;border:1px solid #3c554a;background:#14231e;color:inherit;padding:10px;width:100%;margin:4px 0}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+button{background:#16866a;border:0;font-weight:600;cursor:pointer}
+button.secondary{background:#29443a}
+button.danger{background:#87413c}
+button.small{font-size:13px;padding:6px 10px}
+label{display:block;margin:8px 0}
+audio{width:100%}
+nav,.row{display:flex;gap:6px}
+.row>*{flex:1}
+nav button{background:#29443a}
+nav .on{background:#16866a}
+.card{border:1px solid #2b4037;border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.muted{color:#a6b8af;font-size:13px}
+.gift-grid button{width:31%;margin:1%;vertical-align:top;font-size:13px}
+.log p{border-bottom:1px solid #30443b;padding:4px 0;margin:0;font-size:13px}
+.toast{position:fixed;right:14px;bottom:14px;background:#14231e;border:1px solid #2b4037;border-left:4px solid #16866a;padding:10px;border-radius:9px;z-index:99}
+.rule-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.b-name{background:#1a5c44;color:#c9f7e4}
+.b-range{background:#4a2c5c;color:#e6c9f7}
+.b-count{background:#3a4a44;color:#c9d5cf}
+.b-mode{background:#6b5417;color:#f7e9c9}
+.sound-list{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.sound-item{display:flex;gap:6px;align-items:center;background:#0f1f1a;border:1px solid #2b4037;border-radius:8px;padding:6px 8px;font-size:13px}
+.sound-item b{flex:1;font-weight:500}
+.sound-item button{width:auto;margin:0;padding:4px 8px;font-size:12px}
+</style>
+</head>
+<body>
+
 <h1>Giọng đọc live</h1>
-<div id="login"><input id="key" placeholder="Dán key kích hoạt"><button id="activate">Vào sử dụng</button><p id="msg"></p><button id="move" hidden>Chuyển key sang máy này</button><p><a href="https://zalo.me/0388889636" style="color:#75d9b2">Mua / gia hạn key: Zalo 0388889636</a></p></div>
-<div id="app" hidden>
-<input id="user" placeholder="Tên TikTok đang live"><div class="row"><button id="start">▶ Bắt đầu</button><button id="stop">⏹ Im lặng</button></div>
-<audio id="radio" controls playsinline></audio><p id="status"></p>
-<nav><button data-t="t1" class="on">Đọc</button><button data-t="t2">Quà</button><button data-t="t3">MC AI</button><button data-t="t5">Dịch</button><button data-t="t4">Nhật ký</button></nav>
-<section id="t1">
-<label><input type="checkbox" id="chat" checked> Đọc bình luận</label>
-<label><input type="checkbox" id="join"> Chào người vào phòng</label><input id="hello" value="Chào {ten} đã vào phòng">
-<label><input type="checkbox" id="follow" checked> Cảm ơn follow</label>
-<label><input type="checkbox" id="gift" checked> Cảm ơn quà</label><input id="thanks" value="Cảm ơn {ten} đã tặng {soluong} {qua}">
-<input id="banned" placeholder="Từ cấm, cách nhau dấu phẩy">
-<div data-v="voice" data-n="Giọng đọc bình luận"></div><div data-v="helloVoice" data-n="Giọng chào"></div><div data-v="giftVoice" data-n="Giọng cảm ơn quà"></div>
-<select id="rate"><option value="1">Tốc độ thường</option><option value="1.2">Nhanh</option><option value="0.8">Chậm</option></select>
-</section>
-<section id="t2" hidden>
-<label><input type="checkbox" id="music" checked> Phát nhạc khi có quà</label>
-<label><input type="checkbox" id="bigOnly" checked> Trùng lúc chỉ phát quà to</label>
-<div id="rules"></div>
-<div class="card"><button id="pick">🎁 Chọn quà có ảnh</button><div id="grid"></div><input id="gname" list="gl" placeholder="Tên quà (để trống nếu tính theo xu)"><datalist id="gl"><option>Rose</option><option>TikTok</option><option>GG</option><option>Finger Heart</option></datalist>
-<div class="row"><input id="min" type="number" placeholder="Từ xu"><input id="max" type="number" placeholder="Đến xu"></div>
-<label>Tải tệp (chọn được nhiều) <input id="file" type="file" accept="audio/*,video/*" multiple></label><input id="link" placeholder="Link TikTok hoặc MyInstants"><button id="addLink">Lấy âm thanh từ link</button><div class="row"><input id="q" placeholder="Tìm hiệu ứng MyInstants"><button id="find">Tìm</button></div><div id="found"></div><p id="pend"></p><button id="add">Lưu nhạc cho quà</button><button id="try">Thử quà này</button></div>
-</section>
-<section id="t5" hidden><label><input type="checkbox" id="translate"> Dịch bình luận (cần AI)</label><label>Dịch sang <select id="trTarget"></select></label><select id="trMode"><option value="only">Chỉ đọc bản dịch</option><option value="both">Đọc gốc rồi bản dịch</option></select><div data-v="trVoice" data-n="Giọng bản dịch"></div></section>
-<section id="t3" hidden><input id="mcName" placeholder="Tên MC"><select id="activity"><option value="normal">Bình thường</option><option value="low">Ít nói</option><option value="high">Khuấy động</option></select><div data-v="mcVoice" data-n="Giọng MC trả lời"></div><div data-v="idleVoice" data-n="Giọng khi vắng"></div><label>Ngôn ngữ khi vắng <select id="idleLanguage"><option value="auto">Tự động</option></select></label><button id="gen">AI viết kịch bản</button><pre id="script" style="white-space:pre-wrap"></pre>
-<label><input type="checkbox" id="reply"> Trả lời bình luận</label>
-<label><input type="checkbox" id="ai"> Gợi chuyện khi vắng</label>
-<label>Vắng bao nhiêu giây <input id="idle" type="number" value="45"></label>
-<select id="preset"><option value="">Chọn mẫu thử thách</option><option>Chạy địa hình theo mét</option><option>Đẩy gạch</option><option>Đẩy bi</option><option>Thả bóng rơi</option></select>
-<textarea id="challenge" placeholder="Luật thử thách, ví dụ: tặng quà là nhảy"></textarea>
-<textarea id="topic" placeholder="Đang live gì"></textarea>
-<textarea id="style" placeholder="Phong cách MC: hài hước, hào hứng..."></textarea>
-</section>
-<section id="t4" hidden><div id="log"></div></section>
+
+<div id="login">
+  <input id="key" placeholder="Dán key kích hoạt">
+  <button id="activate">Vào sử dụng</button>
+  <p id="msg"></p>
+  <button id="move" hidden>Chuyển key sang máy này</button>
+  <p><a href="https://zalo.me/0388889636" style="color:#75d9b2">Mua / gia hạn key: Zalo 0388889636</a></p>
 </div>
+
+<div id="app" hidden>
+  <input id="user" placeholder="Tên TikTok đang live">
+  <div class="row">
+    <button id="start">▶ Bắt đầu</button>
+    <button id="stop">⏹ Im lặng</button>
+  </div>
+  <audio id="radio" controls playsinline></audio>
+  <p id="status"></p>
+
+  <nav>
+    <button data-t="t1" class="on">Đọc</button>
+    <button data-t="t2">Quà</button>
+    <button data-t="t3">MC AI</button>
+    <button data-t="t5">Dịch</button>
+    <button data-t="t4">Nhật ký</button>
+  </nav>
+
+  <!-- ═══ TAB ĐỌC ═══ -->
+  <section id="t1">
+    <label><input type="checkbox" id="chat" checked> Đọc bình luận</label>
+    <label><input type="checkbox" id="join"> Chào người vào phòng</label>
+    <input id="hello" value="Chào {ten} đã vào phòng">
+    <label><input type="checkbox" id="follow" checked> Cảm ơn follow</label>
+    <label><input type="checkbox" id="gift" checked> Cảm ơn quà</label>
+    <input id="thanks" value="Cảm ơn {ten} đã tặng {soluong} {qua}">
+    <input id="banned" placeholder="Từ cấm, cách nhau dấu phẩy">
+    <div data-v="voice" data-n="Giọng đọc bình luận"></div>
+    <div data-v="helloVoice" data-n="Giọng chào"></div>
+    <div data-v="giftVoice" data-n="Giọng cảm ơn quà"></div>
+    <select id="rate">
+      <option value="1">Tốc độ thường</option>
+      <option value="1.2">Nhanh</option>
+      <option value="0.8">Chậm</option>
+    </select>
+  </section>
+
+  <!-- ═══ TAB QUÀ ═══ -->
+  <section id="t2" hidden>
+    <label><input type="checkbox" id="music" checked> Phát nhạc khi có quà</label>
+    <label><input type="checkbox" id="bigOnly" checked> Trùng lúc chỉ phát quà to</label>
+
+    <h3 style="margin:10px 0 4px">Luật phát nhạc</h3>
+    <div id="rules"></div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px" id="formTitle">Thêm luật quà mới</h3>
+
+      <button id="pick">🎁 Chọn quà có ảnh</button>
+      <div id="giftPicker" hidden>
+        <input id="giftSearch" placeholder="Tìm tên quà hoặc nhập số xu…">
+        <div class="row">
+          <select id="giftXuFilter">
+            <option value="">Mọi mức xu</option>
+            <option value="1">1 xu</option>
+            <option value="1-10">1–10 xu</option>
+            <option value="10-100">10–100 xu</option>
+            <option value="100-1000">100–1.000 xu</option>
+            <option value="1000-">1.000+ xu</option>
+          </select>
+          <select id="giftSort">
+            <option value="xu">Sắp theo xu</option>
+            <option value="name">Sắp theo tên</option>
+          </select>
+        </div>
+        <div id="grid" class="gift-grid"></div>
+      </div>
+
+      <input id="gname" list="gl" placeholder="Tên quà (để trống nếu tính theo xu)">
+      <datalist id="gl">
+        <option>Rose</option><option>TikTok</option>
+        <option>GG</option><option>Finger Heart</option>
+      </datalist>
+      <div class="row">
+        <input id="min" type="number" placeholder="Từ xu">
+        <input id="max" type="number" placeholder="Đến xu">
+      </div>
+
+      <label>Chế độ phát
+        <select id="ruleMode">
+          <option value="sequential">Tuần tự (hết bài này tới bài kế)</option>
+          <option value="random">Ngẫu nhiên</option>
+          <option value="single">Chỉ 1 bài</option>
+        </select>
+      </label>
+
+      <h3 style="margin:10px 0 4px">Âm thanh cho quà này</h3>
+      <p class="muted" id="pendingInfo">Chưa có âm thanh nào.</p>
+      <div id="pendingList" class="sound-list"></div>
+
+      <label>Tải tệp (chọn được nhiều)
+        <input id="file" type="file" accept="audio/*,video/*" multiple>
+      </label>
+      <input id="link" placeholder="Link TikTok hoặc MyInstants">
+      <button id="addLink" class="secondary">Lấy âm thanh từ link</button>
+
+      <div class="row">
+        <input id="q" placeholder="Tìm hiệu ứng MyInstants">
+        <button id="find" class="secondary">Tìm</button>
+      </div>
+      <div id="found"></div>
+
+      <div class="row" style="margin-top:8px">
+        <button id="add">💾 Lưu luật quà</button>
+        <button id="resetForm" class="secondary">↺ Làm mới</button>
+      </div>
+      <button id="try" class="secondary">Thử quà này</button>
+    </div>
+  </section>
+
+  <!-- ═══ TAB DỊCH ═══ -->
+  <section id="t5" hidden>
+    <label><input type="checkbox" id="translate"> Dịch bình luận (cần AI)</label>
+    <label>Dịch sang <select id="trTarget"></select></label>
+    <select id="trMode">
+      <option value="only">Chỉ đọc bản dịch</option>
+      <option value="both">Đọc gốc rồi bản dịch</option>
+    </select>
+    <div data-v="trVoice" data-n="Giọng bản dịch"></div>
+  </section>
+
+  <!-- ═══ TAB MC AI ═══ -->
+  <section id="t3" hidden>
+    <input id="mcName" placeholder="Tên MC">
+    <select id="activity">
+      <option value="normal">Bình thường</option>
+      <option value="low">Ít nói</option>
+      <option value="high">Khuấy động</option>
+    </select>
+    <div data-v="mcVoice" data-n="Giọng MC trả lời"></div>
+    <div data-v="idleVoice" data-n="Giọng khi vắng"></div>
+    <label>Ngôn ngữ khi vắng <select id="idleLanguage"><option value="auto">Tự động</option></select></label>
+    <button id="gen">AI viết kịch bản</button>
+    <pre id="script" style="white-space:pre-wrap"></pre>
+    <label><input type="checkbox" id="reply"> Trả lời bình luận</label>
+    <label><input type="checkbox" id="ai"> Gợi chuyện khi vắng</label>
+    <label>Vắng bao nhiêu giây <input id="idle" type="number" value="45"></label>
+    <label>Giãn cách trả lời (giây) <input id="replyCooldown" type="number" value="10"></label>
+    <select id="preset">
+      <option value="">Chọn mẫu thử thách</option>
+      <option>Chạy địa hình theo mét</option>
+      <option>Đẩy gạch</option>
+      <option>Đẩy bi</option>
+      <option>Thả bóng rơi</option>
+    </select>
+    <textarea id="challenge" placeholder="Luật thử thách, ví dụ: tặng quà là nhảy"></textarea>
+    <textarea id="topic" placeholder="Đang live gì"></textarea>
+    <textarea id="style" placeholder="Phong cách MC: hài hước, hào hứng..."></textarea>
+  </section>
+
+  <!-- ═══ TAB NHẬT KÝ ═══ -->
+  <section id="t4" hidden>
+    <div class="row">
+      <select id="logFilter">
+        <option value="all">Tất cả</option>
+        <option value="chat">Bình luận</option>
+        <option value="gift">Quà</option>
+        <option value="translate">Dịch</option>
+        <option value="error">Lỗi</option>
+        <option value="info">Khác</option>
+      </select>
+      <button id="logClear" class="secondary">Xóa</button>
+      <button id="logDownload" class="secondary">Tải</button>
+    </div>
+    <div id="log" class="log"></div>
+  </section>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
 <script>
-const $=id=>document.getElementById(id),F='user chat translate trTarget trMode trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate music bigOnly reply ai idle challenge topic style'.split(' ');
-let device=localStorage.getItem('gdl_device');if(!device){device=[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('gdl_device',device);}
-let key=localStorage.getItem('gdl_key')||'',rules=[],ready=false,timer;
-const LN=new Intl.DisplayNames(['vi'],{type:'language'});let V=[],pend=[];
-const el=(t,p={})=>Object.assign(document.createElement(t),p);
-document.querySelectorAll('[data-v]').forEach(d=>{const id=d.dataset.v,lang=el('select'),sel=el('select',{id}),b=el('button',{textContent:'🔊 Nghe thử'});
- lang.onchange=()=>{fill(id,lang.value);save();};b.onclick=()=>new Audio(url('/api/say')+'&voice='+sel.value+'&text='+encodeURIComponent({vi:'Xin chào cả nhà'}[lang.value]||'Hello 123')).play();d.append(el('label',{textContent:d.dataset.n}),lang,sel,b);});
-const DEF={vi:'vi-VN',en:'en-US',zh:'zh-CN',ja:'ja-JP',ko:'ko-KR',th:'th-TH',id:'id-ID',es:'es-ES',fr:'fr-FR',de:'de-DE',pt:'pt-BR'};
-const norm=v=>v&&v!=='auto'?(v.includes('-')?v:DEF[v]||v):v;
-function fill(id,l,val){const list=V.filter(v=>v[1]===l);$(id).replaceChildren(...list.map(v=>new Option(`${v[0].split('-').pop().replace('Neural','')} · ${v[2]==='Female'?'Nữ':v[2]==='Male'?'Nam':''}`,v[0])));if(list.some(v=>v[0]===val))$(id).value=val;if(!list.length)$(id).add(new Option('⚠ Chưa có giọng cho ngôn ngữ này',''));}
-const picker=id=>document.querySelector(`[data-v="${id}"] select`);
-async function voices(c){V=await api('/api/voices');const langs=[...new Set(V.map(v=>v[1]))].map(l=>[LN.of(l),l]).sort((a,b)=>a[0].localeCompare(b[0]));
- for(const id of ['trTarget','idleLanguage']){c[id]=norm(c[id]);for(const [n,l] of langs)$(id).add(new Option(n,l));}$('trTarget').value='vi-VN';
- document.querySelectorAll('[data-v]').forEach(d=>{const id=d.dataset.v,l=c[id]?c[id].split('-').slice(0,-1).join('-'):'vi-VN';picker(id).replaceChildren(...langs.map(x=>new Option(x[0],x[1])));picker(id).value=l;fill(id,l,c[id]);});}
-for(const [from,to] of [['trTarget','trVoice'],['idleLanguage','idleVoice']])$(from).addEventListener('change',()=>{const l=$(from).value;if(l!=='auto'){picker(to).value=l;fill(to,l);}save();});
-let G={},IMG={},pickId='',list=[];
-async function gifts(){$('grid').textContent='Đang tải...';try{list=await api('/api/gifts');}catch(e){$('grid').textContent=e.message;return;}
- $('grid').replaceChildren(...list.map(g=>{const b=el('button',{onclick:()=>{$('gname').value=g.name;pickId=g.id;G[g.name]=g.xu;$('grid').hidden=true;}});b.style.cssText='width:31%;margin:1%;vertical-align:top';if(g.img)b.append(el('img',{src:g.img,width:44,height:44}),el('br'));b.append(`${g.name} · ${g.xu} xu`);return b;}));if(!list.length)$('grid').textContent='Chưa có dữ liệu quà. Bấm Bắt đầu khi đang live một lần để lưu.';}
-$('gname').addEventListener('input',()=>pickId='');
-const got=(id)=>{pend.push(id);$('pend').textContent=`Đã có ${pend.length} âm thanh`;};
-async function fromUrl(u){let n=0;const t=setInterval(()=>$('pend').textContent=`⏳ Đang tải và cắt âm thanh... ${++n} giây`,1000);$('addLink').disabled=true;try{const {id}=await api('/api/from-url',{url:u});clearInterval(t);got(id);$('pend').textContent+=' ✅';}catch(e){clearInterval(t);$('pend').textContent='❌ '+e.message;}$('addLink').disabled=false;}
-$('pick').onclick=()=>{$('grid').hidden=false;gifts();};
-$('addLink').onclick=()=>fromUrl($('link').value.trim());
-$('find').onclick=async()=>{try{const l=await api_q($('q').value);$('found').replaceChildren(...l.map(x=>{const r=el('div',{className:'row'});r.append(el('button',{textContent:'▶ '+x.name,onclick:()=>new Audio(x.url).play()}),el('button',{textContent:'+ Thêm',onclick:()=>fromUrl(x.url)}));return r;}));if(!l.length)$('found').textContent='Không có kết quả';}catch(e){alert(e.message);}};
-const api_q=async q=>{const r=await fetch(url('/api/mi')+'&q='+encodeURIComponent(q)),j=await r.json();if(!r.ok)throw new Error(j.error);return j;};
-$('try').onclick=()=>api('/api/test',{id:pickId,gift:$('gname').value,xu:+$('min').value||G[$('gname').value]||1});
-$('gen').onclick=async()=>{$('script').textContent='Đang viết...';try{$('script').textContent=Object.values(await api('/api/generate-script',cfg())).flat().join('\n');}catch(e){$('script').textContent=e.message;}};
-const url=p=>p+'?key='+encodeURIComponent(key)+'&deviceId='+device;
-async function api(p,body){const file=body instanceof Blob;const r=await fetch(url(p),body===undefined?{}:{method:'POST',headers:{'Content-Type':file?'application/octet-stream':'application/json'},body:file?body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j;}
-const cfg=()=>({...Object.fromEntries(F.map(f=>[f,$(f).type==='checkbox'?$(f).checked:$(f).value])),rules});
-const save=()=>{if(!ready)return;clearTimeout(timer);timer=setTimeout(()=>api('/api/config',cfg()).catch(e=>$('status').textContent=e.message),500);};
-F.forEach(f=>$(f).addEventListener('change',save));
-async function login(takeover){
- $('msg').textContent='Đang kiểm tra...';
- try{const r=await fetch('/api/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,deviceId:device,takeover})}),j=await r.json();
- $('move').hidden=!j.canMove;if(!r.ok)throw new Error(j.error);
- localStorage.setItem('gdl_key',key);const c=(await api('/api/config')).config;
- await voices(c);F.forEach(f=>{if(c[f]!==undefined)$(f)[$(f).type==='checkbox'?'checked':'value']=c[f];});rules=c.rules||[];draw();ready=true;
- $('login').hidden=true;$('app').hidden=false;$('status').textContent=`Còn ${j.days} ngày`;}catch(e){$('msg').textContent=e.message;}
+const $ = id => document.getElementById(id);
+const F = 'user chat translate trTarget trMode trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate music bigOnly reply ai idle replyCooldown challenge topic style'.split(' ');
+
+let device = localStorage.getItem('gdl_device');
+if (!device) {
+  device = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+  localStorage.setItem('gdl_device', device);
 }
-$('activate').onclick=()=>{key=$('key').value.replace(/\s/g,'');login();};$('move').onclick=()=>login(true);
-function draw(){$('rules').replaceChildren(...rules.map((r,i)=>{const d=document.createElement('div');d.className='card';d.textContent=r.gift||`${r.min}–${r.max||'∞'} xu`;const row=document.createElement('div');row.className='row';
- const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;row.append(b);};
- btn('Nghe',()=>new Audio(url('/api/sound/'+r.sounds[0])).play());btn('Xóa',()=>{rules.splice(i,1);draw();save();});d.append(row);return d;}));}
-$('add').onclick=async()=>{const gift=$('gname').value.trim(),min=+$('min').value,max=+$('max').value;if(!gift&&!min)return alert('Chọn quà hoặc nhập số xu');
- try{for(const f of $('file').files)got((await api('/api/sound',f)).id);if(!pend.length)return alert('Chưa có âm thanh');rules.push({id:String(Date.now()),gift,giftId:pickId,min,max,sounds:pend,mode:'sequential'});pend=[];$('pend').textContent='';$('file').value=$('gname').value='';draw();save();}catch(e){alert(e.message);}};
-$('start').onclick=async()=>{if(!$('user').value.trim())return alert('Nhập tên TikTok');$('radio').src=url('/api/radio')+'&t='+Date.now();$('radio').play().catch(()=>{});
- try{await api('/api/start',cfg());$('status').textContent='Đang kết nối...';}catch(e){$('status').textContent=e.message;}};
-$('stop').onclick=()=>api('/api/skip',{});
-$('preset').onchange=e=>{const v=e.target.value;if(!v)return;$('challenge').value=`Thử thách ${v.toLowerCase()}. Tặng quà thì chủ phòng nhảy.`;$('style').value='Hào hứng như bình luận viên, hài hước, rủ mọi người đoán kết quả.';save();};
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>document.querySelectorAll('[data-t]').forEach(x=>{x.classList.toggle('on',x===b);$(x.dataset.t).hidden=x!==b;}));
-setInterval(async()=>{if(!ready||document.hidden)return;try{const s=await api('/api/state');$('status').textContent=`${s.status} · còn ${s.days} ngày`;$('log').replaceChildren(...s.log.map(t=>Object.assign(document.createElement('p'),{textContent:t})));G=s.gifts;IMG=s.img;for(const g in G)if(![...$('gl').options].some(o=>o.value===g))$('gl').append(new Option(g));}catch(e){$('status').textContent=e.message;}},3500);
-if(key){$('key').value=key;login();}
-</script></html>
+
+let key = localStorage.getItem('gdl_key') || '';
+let rules = [], ready = false, timer;
+let editingIndex = -1;      // -1 = thêm mới, >=0 = đang sửa rule
+let pend = [];              // âm thanh chờ lưu cho rule hiện tại
+let soundMeta = {};         // id -> { name, size } để hiển thị
+
+const LN = new Intl.DisplayNames(['vi'], { type: 'language' });
+let V = [], allGifts = [];
+const el = (t, p = {}) => Object.assign(document.createElement(t), p);
+
+function toast(msg, ms = 3000) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.hidden = true, ms);
+}
+
+/* ═══════════════════ VOICE PICKERS ═══════════════════ */
+const BANNED_LANGS = new Set(['zh', 'cmn', 'yue']);
+
+document.querySelectorAll('[data-v]').forEach(d => {
+  const id = d.dataset.v;
+  const lang = el('select');
+  const sel = el('select', { id });
+  const b = el('button', { textContent: '🔊 Nghe thử' });
+  lang.onchange = () => { fill(id, lang.value); save(); };
+  b.onclick = () => new Audio(url('/api/say') + '&voice=' + sel.value + '&text=' +
+    encodeURIComponent({ vi: 'Xin chào cả nhà' }[lang.value] || 'Hello 123')).play();
+  d.append(el('label', { textContent: d.dataset.n }), lang, sel, b);
+});
+
+const DEF = {
+  vi: 'vi-VN', en: 'en-US', ja: 'ja-JP', ko: 'ko-KR',
+  es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR',
+  id: 'id-ID', th: 'th-TH', ru: 'ru-RU', ar: 'ar-SA',
+  hi: 'hi-IN', my: 'my-MM', km: 'km-KH', lo: 'lo-LA',
+  ms: 'ms-MY', fil: 'fil-PH'
+};
+const norm = v => v && v !== 'auto' ? (v.includes('-') ? v : DEF[v] || v) : v;
+
+function fill(id, l, val) {
+  const prefix = l.split('-')[0];
+  const list = V.filter(v => v[1].split('-')[0].toLowerCase() === prefix.toLowerCase());
+  $(id).replaceChildren(...list.map(v => new Option(
+    `${v[0].split('-').pop().replace('Neural', '')} · ${v[1]} ${v[2] === 'Female' ? 'Nữ' : v[2] === 'Male' ? 'Nam' : ''}`,
+    v[0]
+  )));
+  if (list.some(v => v[0] === val)) $(id).value = val;
+  if (!list.length) $(id).add(new Option('⚠ Chưa có giọng cho ngôn ngữ này', ''));
+}
+
+const picker = id => document.querySelector(`[data-v="${id}"] select`);
+
+async function voices(c) {
+  V = await api('/api/voices');
+  const langs = [...new Set(V.map(v => v[1].split('-')[0]))]
+    .filter(l => !BANNED_LANGS.has(l.toLowerCase()))
+    .map(l => [LN.of(l), l])
+    .sort((a, b) => a[0].localeCompare(b[0]));
+
+  for (const id of ['trTarget', 'idleLanguage']) {
+    c[id] = norm(c[id]);
+    $(id).replaceChildren(new Option('Tự động', 'auto'));
+    for (const [n, l] of langs) $(id).add(new Option(n, l));
+    $(id).value = id === 'trTarget' ? (c[id] || 'vi') : (c[id] || 'auto');
+  }
+
+  document.querySelectorAll('[data-v]').forEach(d => {
+    const id = d.dataset.v;
+    const l = c[id] ? c[id].split('-').slice(0, -1).join('-') : 'vi-VN';
+    picker(id).replaceChildren(...langs.map(x => new Option(x[0], x[1])));
+    picker(id).value = l;
+    fill(id, l, c[id]);
+  });
+}
+
+for (const [from, to] of [['trTarget', 'trVoice'], ['idleLanguage', 'idleVoice']]) {
+  $(from).addEventListener('change', () => {
+    const l = $(from).value;
+    if (l !== 'auto') { picker(to).value = l; fill(to, l); }
+    save();
+  });
+}
+
+/* ═══════════════════ GIFT PICKER ═══════════════════ */
+async function gifts() {
+  $('grid').textContent = 'Đang tải...';
+  try { allGifts = await api('/api/gifts'); }
+  catch (e) { $('grid').textContent = e.message; return; }
+  filterGifts();
+  if (!allGifts.length) $('grid').textContent = 'Chưa có dữ liệu quà. Bấm Bắt đầu khi đang live một lần để lưu.';
+}
+
+function filterGifts() {
+  const q = ($('giftSearch')?.value || '').toLowerCase().trim();
+  const f = $('giftXuFilter')?.value || '';
+  const sort = $('giftSort')?.value || 'xu';
+
+  let list = allGifts.filter(g => {
+    if (q) {
+      const num = Number(q);
+      const matchName = g.name.toLowerCase().includes(q);
+      const matchXu = Number.isFinite(num) && g.xu === num;
+      if (!matchName && !matchXu) return false;
+    }
+    if (f) {
+      if (f.endsWith('-')) {
+        if (g.xu < Number(f.slice(0, -1))) return false;
+      } else {
+        const [min, max] = f.split('-').map(Number);
+        if (g.xu < min || (max && g.xu > max)) return false;
+      }
+    }
+    return true;
+  });
+
+  list.sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : a.xu - b.xu);
+
+  $('grid').replaceChildren(...list.map(g => {
+    const b = el('button', {
+      onclick: () => {
+        $('gname').value = g.name;
+        $('min').value = g.xu;
+        $('giftPicker').hidden = true;
+      }
+    });
+    if (g.img) b.append(el('img', { src: g.img, width: 44, height: 44 }), el('br'));
+    b.append(`${g.name} · ${g.xu} xu`);
+    return b;
+  }));
+  if (!list.length) $('grid').textContent = 'Không có quà phù hợp';
+}
+
+$('pick').onclick = () => { $('giftPicker').hidden = false; gifts(); };
+$('giftSearch').addEventListener('input', filterGifts);
+$('giftXuFilter').addEventListener('change', filterGifts);
+$('giftSort').addEventListener('change', filterGifts);
+
+/* ═══════════════════ ÂM THANH CHỜ ═══════════════════ */
+function addPendingSound(id, name = '', size = 0) {
+  if (!id) return;
+  if (pend.includes(id)) return;
+  pend.push(id);
+  soundMeta[id] = { name: name || id.slice(0, 8), size };
+  renderPending();
+}
+
+function renderPending() {
+  $('pendingInfo').textContent = pend.length
+    ? `Đã có ${pend.length} âm thanh. Chúng sẽ phát theo chế độ đã chọn.`
+    : 'Chưa có âm thanh nào.';
+  $('pendingList').replaceChildren(...pend.map((id, i) => {
+    const meta = soundMeta[id] || { name: id.slice(0, 8), size: 0 };
+    const row = document.createElement('div');
+    row.className = 'sound-item';
+    row.innerHTML = `<b>${i + 1}. ${meta.name}</b>
+      <button class="secondary" data-play="${id}">▶</button>
+      <button class="danger" data-del="${id}">×</button>`;
+    return row;
+  }));
+  $('pendingList').querySelectorAll('button[data-play]').forEach(b => {
+    b.onclick = () => new Audio(url('/api/sound/' + b.dataset.play)).play();
+  });
+  $('pendingList').querySelectorAll('button[data-del]').forEach(b => {
+    b.onclick = () => {
+      pend = pend.filter(x => x !== b.dataset.del);
+      delete soundMeta[b.dataset.del];
+      renderPending();
+    };
+  });
+}
+
+/* ═══════════════════ UPLOAD / LINK ═══════════════════ */
+async function uploadFile(f) {
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  const r = await fetch(url('/api/sound'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: f
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Upload lỗi');
+  addPendingSound(j.id, f.name, f.size);
+}
+
+$('file').addEventListener('change', async () => {
+  const files = [...$('file').files];
+  if (!files.length) return;
+  $('pendingInfo').textContent = `Đang tải ${files.length} tệp…`;
+  try {
+    for (const f of files) await uploadFile(f);
+    toast(`Đã tải ${files.length} tệp`);
+  } catch (e) { toast(e.message); }
+  $('file').value = '';
+});
+
+async function fromUrl(u) {
+  if (!u) return;
+  let n = 0;
+  const t = setInterval(() => $('pendingInfo').textContent = `⏳ Đang tải và cắt âm thanh... ${++n} giây`, 1000);
+  $('addLink').disabled = true;
+  try {
+    const { id } = await api('/api/from-url', { url: u });
+    clearInterval(t);
+    addPendingSound(id, u.split('/').pop().slice(0, 40));
+    $('link').value = '';
+    toast('Đã thêm âm thanh từ link');
+  } catch (e) {
+    clearInterval(t);
+    toast('❌ ' + e.message);
+  }
+  $('addLink').disabled = false;
+}
+
+$('addLink').onclick = () => fromUrl($('link').value.trim());
+
+$('find').onclick = async () => {
+  try {
+    const l = await api_q($('q').value);
+    $('found').replaceChildren(...l.map(x => {
+      const r = el('div', { className: 'row' });
+      r.append(
+        el('button', { textContent: '▶ ' + x.name, onclick: () => new Audio(x.url).play() }),
+        el('button', { textContent: '+ Thêm', onclick: () => fromUrl(x.url) })
+      );
+      return r;
+    }));
+    if (!l.length) $('found').textContent = 'Không có kết quả';
+  } catch (e) { alert(e.message); }
+};
+
+const api_q = async q => {
+  const r = await fetch(url('/api/mi') + '&q=' + encodeURIComponent(q));
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+};
+
+/* ═══════════════════ LƯU RULE ═══════════════════ */
+function resetForm() {
+  editingIndex = -1;
+  pend = [];
+  soundMeta = {};
+  $('formTitle').textContent = 'Thêm luật quà mới';
+  $('gname').value = '';
+  $('min').value = '';
+  $('max').value = '';
+  $('ruleMode').value = 'sequential';
+  $('link').value = '';
+  $('found').replaceChildren();
+  renderPending();
+}
+
+$('resetForm').onclick = resetForm;
+
+$('add').onclick = async () => {
+  const gift = $('gname').value.trim();
+  const min = +$('min').value;
+  const max = +$('max').value;
+  if (!gift && !min) return alert('Chọn quà hoặc nhập số xu');
+  if (!pend.length) return alert('Chưa có âm thanh nào. Hãy thêm ít nhất 1 âm thanh.');
+
+  const rule = {
+    id: editingIndex >= 0 ? rules[editingIndex].id : String(Date.now()),
+    gift,
+    giftId: editingIndex >= 0 ? (rules[editingIndex].giftId || '') : '',
+    min,
+    max,
+    sounds: [...pend],
+    mode: $('ruleMode').value
+  };
+
+  if (editingIndex >= 0) {
+    rules[editingIndex] = rule;
+    toast('Đã cập nhật luật');
+  } else {
+    rules.push(rule);
+    toast('Đã thêm luật');
+  }
+
+  resetForm();
+  draw();
+  save();
+};
+
+/* ═══════════════════ VẼ DANH SÁCH RULE ═══════════════════ */
+function draw() {
+  $('rules').replaceChildren(...rules.map((r, i) => {
+    const d = document.createElement('div');
+    d.className = 'card';
+
+    const badges = [];
+    if (r.gift) badges.push(`<span class="badge b-name">${r.gift}</span>`);
+    if (r.min || r.max) badges.push(`<span class="badge b-range">${r.min || 0}–${r.max || '∞'} xu</span>`);
+    badges.push(`<span class="badge b-count">${r.sounds?.length || 0} âm thanh</span>`);
+    const modeLabel = { sequential: 'Tuần tự', random: 'Ngẫu nhiên', single: '1 bài' }[r.mode] || 'Tuần tự';
+    badges.push(`<span class="badge b-mode">${modeLabel}</span>`);
+
+    const head = document.createElement('div');
+    head.className = 'rule-head';
+    head.innerHTML = badges.join(' ');
+
+    const list = document.createElement('div');
+    list.className = 'sound-list';
+    list.innerHTML = (r.sounds || []).map((id, idx) =>
+      `<div class="sound-item"><b>${idx + 1}. ${soundMeta[id]?.name || id.slice(0, 8)}</b>
+        <button class="secondary" data-play="${id}">▶</button></div>`
+    ).join('');
+
+    const row = document.createElement('div');
+    row.className = 'row';
+    const btn = (t, fn, cls = '') => {
+      const b = document.createElement('button');
+      b.textContent = t;
+      if (cls) b.className = cls;
+      b.onclick = fn;
+      row.append(b);
+    };
+
+    btn('Sửa', () => {
+      editingIndex = i;
+      $('formTitle').textContent = `Sửa luật: ${r.gift || (r.min + '–' + r.max + ' xu')}`;
+      $('gname').value = r.gift || '';
+      $('min').value = r.min || '';
+      $('max').value = r.max || '';
+      $('ruleMode').value = r.mode || 'sequential';
+      pend = [...(r.sounds || [])];
+      soundMeta = {};
+      pend.forEach(id => { if (!soundMeta[id]) soundMeta[id] = { name: id.slice(0, 8) }; });
+      renderPending();
+      $('t2').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    btn('Xóa', () => {
+      if (!confirm('Xóa luật này?')) return;
+      rules.splice(i, 1);
+      draw();
+      save();
+    }, 'danger');
+
+    d.append(head, list, row);
+    return d;
+  }));
+
+  $('rules').querySelectorAll('button[data-play]').forEach(b => {
+    b.onclick = () => new Audio(url('/api/sound/' + b.dataset.play)).play();
+  });
+}
+
+/* ═══════════════════ THỬ QUÀ ═══════════════════ */
+$('try').onclick = () => api('/api/test', {
+  id: '',
+  gift: $('gname').value.trim() || 'Rose',
+  xu: +$('min').value || 1
+}).then(() => toast('Đã gửi thử quà')).catch(e => toast(e.message));
+
+/* ═══════════════════ API ═══════════════════ */
+const url = p => p + '?key=' + encodeURIComponent(key) + '&deviceId=' + device;
+
+async function api(p, body) {
+  const file = body instanceof Blob;
+  const r = await fetch(url(p), body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': file ? 'application/octet-stream' : 'application/json' },
+    body: file ? body : JSON.stringify(body)
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+
+const cfg = () => ({
+  ...Object.fromEntries(F.map(f => [f, $(f).type === 'checkbox' ? $(f).checked : $(f).value])),
+  rules
+});
+
+const save = () => {
+  if (!ready) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => api('/api/config', cfg()).catch(e => $('status').textContent = e.message), 500);
+};
+
+for (const id of ['chat', 'translate', 'music', 'bigOnly', 'reply', 'ai', 'gift', 'follow', 'join']) {
+  $(id).addEventListener('change', () => {
+    if (!ready) return;
+    clearTimeout(timer);
+    api('/api/config', cfg()).catch(e => $('status').textContent = e.message);
+  });
+}
+F.forEach(f => {
+  if (!['chat','translate','music','bigOnly','reply','ai','gift','follow','join'].includes(f))
+    $(f).addEventListener('change', save);
+});
+
+/* ═══════════════════ LOGIN ═══════════════════ */
+async function login(takeover) {
+  $('msg').textContent = 'Đang kiểm tra...';
+  try {
+    const r = await fetch('/api/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, deviceId: device, takeover })
+    });
+    const j = await r.json();
+    $('move').hidden = !j.canMove;
+    if (!r.ok) throw new Error(j.error);
+
+    localStorage.setItem('gdl_key', key);
+    const c = (await api('/api/config')).config;
+    await voices(c);
+    F.forEach(f => {
+      if (c[f] !== undefined) $(f)[$(f).type === 'checkbox' ? 'checked' : 'value'] = c[f];
+    });
+    rules = c.rules || [];
+    draw();
+    renderPending();
+    ready = true;
+
+    $('login').hidden = true;
+    $('app').hidden = false;
+    $('status').textContent = `Còn ${j.days} ngày`;
+
+    if (j.tier !== 'AI_MC') {
+      document.querySelector('[data-t="t3"]').disabled = true;
+      document.querySelector('[data-t="t5"]').disabled = true;
+    }
+  } catch (e) { $('msg').textContent = e.message; }
+}
+
+$('activate').onclick = () => { key = $('key').value.replace(/\s/g, ''); login(); };
+$('move').onclick = () => login(true);
+
+/* ═══════════════════ START / STOP ═══════════════════ */
+$('start').onclick = async () => {
+  if (!$('user').value.trim()) return alert('Nhập tên TikTok');
+  $('radio').src = url('/api/radio') + '&t=' + Date.now();
+  $('radio').play().catch(() => {});
+  try {
+    await api('/api/start', cfg());
+    $('status').textContent = 'Đang kết nối...';
+  } catch (e) { $('status').textContent = e.message; }
+};
+
+$('stop').onclick = () => api('/api/skip', {});
+
+/* ═══════════════════ AI SCRIPT ═══════════════════ */
+$('gen').onclick = async () => {
+  $('script').textContent = 'Đang viết...';
+  try {
+    $('script').textContent = Object.values(await api('/api/generate-script', cfg())).flat().join('\n');
+  } catch (e) { $('script').textContent = e.message; }
+};
+
+$('preset').onchange = e => {
+  const v = e.target.value;
+  if (!v) return;
+  $('challenge').value = `Thử thách ${v.toLowerCase()}. Tặng quà thì chủ phòng nhảy.`;
+  $('style').value = 'Hào hứng như bình luận viên, hài hước, rủ mọi người đoán kết quả.';
+  save();
+};
+
+/* ═══════════════════ TABS ═══════════════════ */
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+  if (b.disabled) return;
+  document.querySelectorAll('[data-t]').forEach(x => {
+    x.classList.toggle('on', x === b);
+    $(x.dataset.t).hidden = x !== b;
+  });
+});
+
+/* ═══════════════════ LOGS ═══════════════════ */
+let allLogs = [];
+
+$('logFilter').onchange = renderLogs;
+$('logClear').onclick = () => { allLogs = []; renderLogs(); };
+$('logDownload').onclick = () => {
+  const blob = new Blob([allLogs.map(l => l.text).join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'giong-doc-log.txt';
+  a.click();
+};
+
+function renderLogs() {
+  const f = $('logFilter').value;
+  const list = allLogs.filter(l => f === 'all' || l.type === f);
+  $('log').replaceChildren(...list.map(l => {
+    const p = document.createElement('p');
+    p.textContent = l.text;
+    if (l.type === 'error') p.style.color = '#e06a5c';
+    else if (l.type === 'gift') p.style.color = '#e8c15a';
+    else if (l.type === 'translate') p.style.color = '#8fb9e6';
+    return p;
+  }));
+}
+
+/* ═══════════════════ POLLING ═══════════════════ */
+setInterval(async () => {
+  if (!ready || document.hidden) return;
+  try {
+    const s = await api('/api/state');
+    $('status').textContent = `${s.status} · còn ${s.days} ngày${s.now ? ' · ▶ ' + s.now : ''}`;
+    allLogs = (s.log || []).map(t => typeof t === 'string' ? { type: 'info', text: t } : t);
+    renderLogs();
+  } catch (e) { $('status').textContent = e.message; }
+}, 3500);
+
+if (key) { $('key').value = key; login(); }
+</script>
+</body>
+</html>
