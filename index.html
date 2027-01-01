@@ -3,22 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Giọng đọc live</title>
 <style>
 :root{color-scheme:dark}
-body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:620px;margin:auto;padding:14px}
+*{-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:620px;margin:auto;padding:14px;padding-bottom:80px;overscroll-behavior:contain}
 input,select,textarea,button{font:inherit;box-sizing:border-box;border-radius:10px;border:1px solid #3c554a;background:#14231e;color:inherit;padding:10px;width:100%;margin:4px 0}
 input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
-button{background:#16866a;border:0;font-weight:600;cursor:pointer}
+button{background:#16866a;border:0;font-weight:600;cursor:pointer;min-height:44px}
 button.secondary{background:#29443a}
 button.danger{background:#87413c}
-button.small{font-size:13px;padding:6px 10px}
+button.small{font-size:13px;padding:6px 10px;min-height:36px}
 label{display:block;margin:8px 0}
 audio{width:100%}
 nav,.row{display:flex;gap:6px}
 .row>*{flex:1}
-nav{overflow:auto;padding-bottom:4px}
+nav{overflow:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 nav button{background:#29443a;white-space:nowrap;width:auto;padding:8px 12px;border-radius:99px}
 nav .on{background:#16866a}
 .card{border:1px solid #2b4037;border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
@@ -26,7 +28,7 @@ nav .on{background:#16866a}
 .muted{color:#a6b8af;font-size:13px}
 .gift-grid button{width:31%;margin:1%;vertical-align:top;font-size:13px}
 .log p{border-bottom:1px solid #30443b;padding:4px 0;margin:0;font-size:13px}
-.toast{position:fixed;right:14px;bottom:14px;background:#14231e;border:1px solid #2b4037;border-left:4px solid #16866a;padding:10px;border-radius:9px;z-index:99}
+.toast{position:fixed;right:14px;bottom:14px;background:#14231e;border:1px solid #2b4037;border-left:4px solid #16866a;padding:10px;border-radius:9px;z-index:99;max-width:90vw}
 .rule-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
 .b-name{background:#1a5c44;color:#c9f7e4}
@@ -36,7 +38,7 @@ nav .on{background:#16866a}
 .sound-list{display:flex;flex-direction:column;gap:4px;margin:6px 0;max-height:220px;overflow:auto;padding-right:2px}
 .sound-item{display:flex;gap:6px;align-items:center;background:#0f1f1a;border:1px solid #2b4037;border-radius:8px;padding:6px 8px;font-size:13px}
 .sound-item b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sound-item button{width:auto;margin:0;padding:4px 8px;font-size:12px}
+.sound-item button{width:auto;margin:0;padding:4px 8px;font-size:12px;min-height:32px}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
 .stat{background:#14231e;border:1px solid #2b4037;border-radius:10px;padding:10px;text-align:center}
 .stat b{display:block;font-size:20px}
@@ -49,6 +51,9 @@ nav .on{background:#16866a}
 .idle-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4a5c55;margin-right:6px}
 .idle-dot.on{background:#3ddb9e}
 .idle-dot.wait{background:#e8c15a}
+.feature-list{list-style:none;padding:0;margin:12px 0}
+.feature-list li{padding:8px 0;border-bottom:1px solid #2b4037;font-size:14px}
+.feature-list li:before{content:"✅ ";margin-right:6px}
 </style>
 </head>
 <body>
@@ -61,6 +66,18 @@ nav .on{background:#16866a}
   <p id="msg"></p>
   <button id="move" hidden>Chuyển key sang máy này</button>
   <p><a href="https://zalo.me/0388889636" style="color:#75d9b2">Mua / gia hạn key: Zalo 0388889636</a></p>
+
+  <div class="card">
+    <h3 style="margin:0 0 8px">Tính năng</h3>
+    <ul class="feature-list">
+      <li>Tự động phát nhạc theo quà tặng</li>
+      <li>MC AI tự động tương tác theo chủ đề (chạy, nhảy, đẩy… tùy chọn)</li>
+      <li>Đọc bình luận, chào người vào phòng, cảm ơn follow/quà</li>
+      <li>Hỗ trợ đa ngôn ngữ</li>
+      <li>Dịch sang tiếng Anh rồi đọc bằng tiếng Việt</li>
+      <li>Thống kê quà 7 ngày gần nhất</li>
+    </ul>
+  </div>
 </div>
 
 <div id="app" hidden>
@@ -69,7 +86,7 @@ nav .on{background:#16866a}
     <button id="start">▶ Bắt đầu</button>
     <button id="stop">⏹ Im lặng</button>
   </div>
-  <audio id="radio" controls playsinline></audio>
+  <audio id="radio" controls playsinline preload="auto"></audio>
   <p id="status"></p>
 
   <nav>
@@ -85,10 +102,14 @@ nav .on{background:#16866a}
   <section id="t1">
     <label><input type="checkbox" id="chat" checked> Đọc bình luận</label>
     <label><input type="checkbox" id="join"> Chào người vào phòng</label>
-    <input id="hello" value="Chào {ten} đã vào phòng">
+    <label>Chữ chào (dùng {ten})
+      <input id="hello" value="Chào {ten} đã vào phòng">
+    </label>
     <label><input type="checkbox" id="follow" checked> Cảm ơn follow</label>
     <label><input type="checkbox" id="gift" checked> Cảm ơn quà</label>
-    <input id="thanks" value="Cảm ơn {ten} đã tặng {soluong} {qua}">
+    <label>Chữ cảm ơn (dùng {ten}, {soluong}, {qua})
+      <input id="thanks" value="Cảm ơn {ten} đã tặng {soluong} {qua}">
+    </label>
     <input id="banned" placeholder="Từ cấm, cách nhau dấu phẩy">
     <div data-v="voice" data-n="Giọng đọc bình luận"></div>
     <div data-v="helloVoice" data-n="Giọng chào"></div>
@@ -153,8 +174,8 @@ nav .on{background:#16866a}
       <p class="muted" id="pendingInfo">Chưa có âm thanh nào.</p>
       <div id="pendingList" class="sound-list"></div>
 
-      <label>Tải tệp (chọn được nhiều)
-        <input id="file" type="file" accept="audio/*,video/*" multiple>
+      <label>Tải tệp MP3 (chọn được nhiều)
+        <input id="file" type="file" accept="audio/*,video/*,.mp3" multiple>
       </label>
       <input id="link" placeholder="Link TikTok hoặc MyInstants">
       <button id="addLink" class="secondary">Lấy âm thanh từ link</button>
@@ -181,6 +202,9 @@ nav .on{background:#16866a}
       <option value="only">Chỉ đọc bản dịch</option>
       <option value="both">Đọc gốc rồi bản dịch</option>
     </select>
+    <label>Chữ đọc khi dịch (dùng {text})
+      <input id="trTemplate" value="{text}">
+    </label>
     <div data-v="trVoice" data-n="Giọng bản dịch"></div>
   </section>
 
@@ -222,10 +246,10 @@ nav .on{background:#16866a}
   <!-- ═══ TAB THỐNG KÊ ═══ -->
   <section id="t6" hidden>
     <h3 style="margin:0 0 6px">Thống kê quà đã nhận</h3>
-    <p class="muted">Lưu 7 ngày gần nhất, tự động xóa khi quá hạn.</p>
+    <p class="muted">Lưu 7 ngày gần nhất, tự động xóa khi quá hạn. 1 kim cương ≈ 0,005 USD.</p>
     <div class="stat-grid">
       <div class="stat"><b id="stTotalGifts">0</b><span>Tổng lượt quà</span></div>
-      <div class="stat"><b id="stTotalXu">0</b><span>Tổng xu</span></div>
+      <div class="stat"><b id="stTotalXu">0</b><span>Tổng kim cương</span></div>
       <div class="stat"><b id="stRevenue">0₫</b><span>Doanh thu ước tính</span></div>
       <div class="stat"><b id="stKinds">0</b><span>Loại quà</span></div>
     </div>
@@ -258,7 +282,7 @@ nav .on{background:#16866a}
 
 <script>
 const $ = id => document.getElementById(id);
-const F = 'user chat translate trTarget trMode trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate music bigOnly reply ai idle idleRepeat replyCooldown challenge topic style'.split(' ');
+const F = 'user chat translate trTarget trMode trTemplate trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate music bigOnly reply ai idle idleRepeat replyCooldown challenge topic style'.split(' ');
 
 let device = localStorage.getItem('gdl_device');
 if (!device) {
@@ -285,7 +309,7 @@ function toast(msg, ms = 3000) {
 }
 
 /* ═══════════════════ THỨ TỰ NGÔN NGỮ ═══════════════════ */
-const LANG_PRIORITY = ['vi', 'en'];   // Việt + Anh lên đầu
+const LANG_PRIORITY = ['vi', 'en'];
 
 function sortLangs(list) {
   return list.sort((a, b) => {
@@ -772,7 +796,8 @@ document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
 
 /* ═══════════════════ THỐNG KÊ QUÀ ═══════════════════ */
 const STATS_KEY = 'gdl_gift_stats';
-const STATS_TTL = 7 * 86400 * 1000;   // 7 ngày
+const STATS_TTL = 7 * 86400 * 1000;
+const USD_RATE = 26000; // 1 USD ≈ 26.000 VND
 
 function loadStatsRaw() {
   try {
@@ -817,21 +842,24 @@ function loadStats() {
   $('stTotalGifts').textContent = totalGifts;
   $('stTotalXu').textContent = totalXu;
   $('stKinds').textContent = sorted.length;
-  // Doanh thu ước tính: 1 xu ≈ 1.000đ (tùy chỉnh nếu cần)
-  $('stRevenue').textContent = (totalXu * 1000).toLocaleString('vi-VN') + '₫';
+  // 1 kim cương ≈ 0,005 USD
+  const usd = totalXu * 0.005;
+  $('stRevenue').textContent = usd.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' USD ≈ ' +
+    (usd * USD_RATE).toLocaleString('vi-VN') + '₫';
 
   $('giftStats').replaceChildren(...sorted.map(g => {
     const row = document.createElement('div');
     row.className = 'gift-row';
+    const usd = g.xu * 0.005;
     row.innerHTML = `
       ${g.img ? `<img src="${g.img}" alt="">` : ''}
       <div class="info">
         <b>${g.name}</b>
-        <span class="muted">${g.count} lượt · ${g.xu.toLocaleString('vi-VN')} xu</span>
+        <span class="muted">${g.count} lượt · ${g.xu.toLocaleString('vi-VN')} kim cương</span>
       </div>
       <div class="num">
-        <b>${(g.xu * 1000).toLocaleString('vi-VN')}₫</b>
-        <span class="muted">ước tính</span>
+        <b>${usd.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} USD</b>
+        <span class="muted">≈ ${(usd * USD_RATE).toLocaleString('vi-VN')}₫</span>
       </div>
     `;
     return row;
@@ -884,7 +912,6 @@ setInterval(async () => {
     const s = await api('/api/state');
     $('status').textContent = `${s.status} · còn ${s.days} ngày${s.now ? ' · ▶ ' + s.now : ''}`;
 
-    // Cập nhật trạng thái MC idle
     const dot = $('idleDot'), txt = $('idleStatus');
     if (!dot) return;
     if (!$('ai').checked) {
@@ -901,7 +928,6 @@ setInterval(async () => {
       txt.textContent = 'Đang chờ phòng vắng…';
     }
 
-    // Ghi nhận quà vào thống kê
     if (s.lastGift && s.lastGift.ts > (lastState.lastGiftTs || 0)) {
       addGiftStat(s.lastGift.name, s.lastGift.xu, s.lastGift.count || 1, s.lastGift.img || '');
       lastState.lastGiftTs = s.lastGift.ts;
@@ -915,6 +941,16 @@ setInterval(async () => {
 /* ═══════════════════ KHỞI ĐỘNG ═══════════════════ */
 if (key) { $('key').value = key; login(); }
 loadStats();
+
+/* ═══════════════════ iOS AUDIO UNLOCK ═══════════════════ */
+document.addEventListener('touchstart', function unlock() {
+  const a = $('radio');
+  if (a) {
+    a.load();
+    a.play().catch(() => {});
+  }
+  document.removeEventListener('touchstart', unlock);
+}, { once: true, passive: true });
 </script>
 </body>
 </html>
