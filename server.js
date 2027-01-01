@@ -168,7 +168,7 @@ app.use((req, res, next) => {
 app.get('/', (req, res) => res.sendFile(path.resolve('index.html')));
 app.get('/admin', (req, res) => res.sendFile(path.resolve('admin.html')));
 app.get('/admin/', (req, res) => res.sendFile(path.resolve('admin.html')));
-app.get('/health', (req, res) => res.json({ ok: true, service: 'giong-doc-live-v3' }));
+app.get('/health', (req, res) => res.json({ ok: true, service: 'giong-doc-live-v4' }));
 
 /* ═══════════════════ ADMIN API ═══════════════════ */
 const adminAuth = (req, res, next) => {
@@ -369,7 +369,10 @@ async function processQueue(s) {
       }
       if (gen !== s.gen) continue;
 
-      item.buf = item.sound ? Buffer.concat([item.sound, item.speech]) : item.speech;
+      const parts = [];
+      if (item.sound?.length) parts.push(item.sound);
+      if (item.speech?.length) parts.push(item.speech);
+      item.buf = Buffer.concat(parts);
       if (!item.buf.length || !allow(s, item)) continue;
 
       if (s.cfg.bigOnly && item.sound) {
@@ -408,8 +411,10 @@ function getSound(s, dir, giftName, xu, giftId) {
   else if (r.mode === 'single') i = 0;
   else { i = s.playlistCursor[r.id] || 0; s.playlistCursor[r.id] = (i + 1) % r.sounds.length; }
 
+  const file = path.join(dir, `${String(r.sounds[i]).replace(/[^a-f0-9]/gi, '')}.mp3`);
   try {
-    return fs.readFileSync(path.join(dir, `${String(r.sounds[i]).replace(/[^a-f0-9]/gi, '')}.mp3`));
+    const buf = fs.readFileSync(file);
+    return buf.length ? buf : null;
   } catch { return null; }
 }
 
@@ -440,7 +445,6 @@ function giftEvent(s, dir, m) {
   const sound = musicOn ? getSound(s, dir, m.gift, m.xu, m.id) : null;
   const thanks = thankOn ? fill(s.cfg.thanks || 'Cảm ơn {ten} đã tặng {soluong} {qua}', m) : '';
 
-  // ✅ Ghi nhận quà cho tab Thống kê
   s.lastGift = {
     name: m.gift,
     xu: m.xu,
@@ -459,11 +463,15 @@ function giftEvent(s, dir, m) {
         const p = s.pending.splice(0);
         if (!p.length) return;
         const top = p.reduce((a, b) => b.m.xu > a.m.xu ? b : a);
-        for (const x of p) enqueue(s, 0, x.thanks, x === top ? x.sound : null, x.m.xu, s.cfg.giftVoice);
+        for (const x of p) {
+          const voice = chooseLanguageVoice(s.cfg.giftLanguage || 'vi', s.cfg.giftVoice);
+          enqueue(s, 0, x.thanks, x === top ? x.sound : null, x.m.xu, voice);
+        }
       }, 900);
     }
   } else {
-    enqueue(s, 0, thanks, sound, m.xu, s.cfg.giftVoice);
+    const voice = chooseLanguageVoice(s.cfg.giftLanguage || 'vi', s.cfg.giftVoice);
+    enqueue(s, 0, thanks, sound, m.xu, voice);
   }
 }
 
@@ -575,8 +583,10 @@ async function translate(s, name, text) {
     if (out === 'SKIP') return orig();
     note(s, `DỊCH ${name}: ${text.slice(0, 40)} → ${out.slice(0, 40)}`, 'translate');
     if (c.trMode === 'both') await orig();
+    const tpl = String(c.trTemplate || '{text}');
+    const spoken = tpl.replaceAll('{text}', out);
     const rate = Number(c.trRate) || undefined;
-    enqueue(s, 2, out, null, 0, chooseLanguageVoice(to, c.trVoice), rate);
+    enqueue(s, 2, spoken, null, 0, chooseLanguageVoice(to, c.trVoice), rate);
   } catch { orig(); }
 }
 
@@ -601,7 +611,10 @@ function chat(s, name, text) {
   if (c.chat) {
     note(s, `CHAT ${name}: ${text.slice(0, 80)}`, 'chat');
     if (c.translate && AI_KEY) translate(s, name, text);
-    else enqueue(s, 2, `${name} bình luận: ${text}`);
+    else {
+      const voice = chooseLanguageVoice(c.chatLanguage || 'vi', c.voice);
+      enqueue(s, 2, `${name} bình luận: ${text}`, null, 0, voice);
+    }
   }
   if (s.tier === 'AI_MC' && c.reply) aiReply(s, name, text);
 }
@@ -761,7 +774,7 @@ app.get('/api/state', (req, res) => {
   const s = session(req.key);
   res.json({
     status: s.status,
-    log: s.log,
+    log: s.log.map(x => typeof x === 'string' ? { type: 'info', text: x } : x),
     gifts: s.gifts,
     img: s.img || {},
     days: Math.ceil((keyRecord(req.key).expiry - Date.now() / 1000) / 86400),
@@ -988,7 +1001,9 @@ app.get('/api/radio', (req, res) => {
   res.writeHead(200, {
     'Content-Type': 'audio/mpeg',
     'Cache-Control': 'no-store',
-    'X-Accel-Buffering': 'no'
+    'X-Accel-Buffering': 'no',
+    'Accept-Ranges': 'none',
+    'Connection': 'keep-alive'
   });
 
   let sent = 0;
@@ -1056,4 +1071,4 @@ app.get('/api/radio', (req, res) => {
 });
 
 /* ═══════════════════ START ═══════════════════ */
-app.listen(PORT, '0.0.0.0', () => console.log(`Giọng đọc live V3 listening on ${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`Giọng đọc live V4 listening on ${PORT}`));
