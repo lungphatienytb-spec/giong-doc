@@ -6,15 +6,16 @@
 <title>Admin</title>
 <style>
 :root{color-scheme:dark}
-body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:700px;margin:auto;padding:14px}
+*{-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 system-ui;background:#0b1512;color:#edf5f1;max-width:700px;margin:auto;padding:14px;padding-bottom:60px}
 input,select,textarea,button{font:inherit;box-sizing:border-box;border-radius:10px;border:1px solid #3c554a;background:#14231e;color:inherit;padding:10px;width:100%;margin:4px 0}
 input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
-button{background:#16866a;border:0;font-weight:600;cursor:pointer}
+button{background:#16866a;border:0;font-weight:600;cursor:pointer;min-height:44px}
 button.secondary{background:#29443a}
 button.danger{background:#87413c}
 label{display:block;margin:8px 0}
 nav,.row{display:flex;gap:6px;flex-wrap:wrap}
-.row>*{flex:1}
+.row>*{flex:1;min-width:120px}
 .card{border:1px solid #2b4037;border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 .muted{color:#a6b8af;font-size:13px}
@@ -23,10 +24,14 @@ nav,.row{display:flex;gap:6px;flex-wrap:wrap}
 .b-warn{background:#6b5417;color:#f7e9c9}
 .b-err{background:#6b2c2c;color:#f7c9c9}
 .b-muted{background:#3a4a44;color:#c9d5cf}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+@media(min-width:480px){.stats{grid-template-columns:repeat(3,1fr)}}
 .stat{background:#14231e;border:1px solid #2b4037;border-radius:10px;padding:10px;text-align:center}
 .stat b{display:block;font-size:22px}
 .stat span{font-size:12px;color:#a6b8af}
+.key-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.key-actions button{min-height:40px;font-size:13px;padding:6px}
+@media(min-width:480px){.key-actions{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -39,10 +44,8 @@ nav,.row{display:flex;gap:6px;flex-wrap:wrap}
 </div>
 
 <div id="app" hidden>
-  <!-- Dashboard -->
   <div class="stats" id="stats"></div>
 
-  <!-- Tạo key -->
   <div class="card">
     <h3>Tạo key mới</h3>
     <input id="note" placeholder="Tên khách / số Zalo">
@@ -62,7 +65,6 @@ nav,.row{display:flex;gap:6px;flex-wrap:wrap}
     <div id="made" class="muted"></div>
   </div>
 
-  <!-- Bộ lọc -->
   <div class="card">
     <input id="find" placeholder="Tìm theo tên / key / Zalo…">
     <div class="row">
@@ -113,7 +115,6 @@ const msg = k => `Key của bạn: ${k}\nMở ${location.origin} rồi dán key 
 const copy = t => navigator.clipboard.writeText(t).catch(() => prompt('Chép:', t));
 const left = k => Math.ceil((k.expiry - Date.now() / 1000) / 86400);
 
-/* ═══════════════════ STATS ═══════════════════ */
 function drawStats() {
   const online = keys.filter(k => k.online).length;
   const expiring = keys.filter(k => { const l = left(k); return l > 0 && l <= 3; }).length;
@@ -130,7 +131,6 @@ function drawStats() {
   `;
 }
 
-/* ═══════════════════ CARD ═══════════════════ */
 function drawCard(k) {
   const l = left(k);
   const status = k.online ? '<span class="badge b-ok">🟢 Đang live</span>'
@@ -154,7 +154,7 @@ function drawCard(k) {
   `;
 
   const row = document.createElement('div');
-  row.className = 'row';
+  row.className = 'key-actions';
   const btn = (t, fn, cls = '') => {
     const b = document.createElement('button');
     b.textContent = t;
@@ -175,7 +175,6 @@ function drawCard(k) {
   return d;
 }
 
-/* ═══════════════════ FILTER + RENDER ═══════════════════ */
 function applyFilter() {
   const q = $('find').value.toLowerCase().trim();
   const st = $('filterStatus').value;
@@ -211,7 +210,6 @@ const load = async () => {
   applyFilter();
 };
 
-/* ═══════════════════ EVENTS ═══════════════════ */
 $('go').onclick = () => load()
   .then(() => { $('login').hidden = true; $('app').hidden = false; })
   .catch(e => alert(e.message));
