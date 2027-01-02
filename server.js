@@ -119,7 +119,7 @@ const PH = {
 const pickVoice = (s, v) => vv(v) || vv(s.cfg.voice) || 'vi-VN-HoaiMyNeural';
 const ph = voice => PH[voice.split('-')[0]] || PH.en;
 // giữ chữ tự ghi; chữ mặc định tiếng Việt thì đổi theo ngôn ngữ của giọng
-const tpl = (custom, voice, i) => custom && custom !== PH.vi[i] ? custom : ph(voice)[i];
+const tpl = (custom, voice, i) => custom && custom !== PH.vi[i] && (voice.startsWith('vi-') || !/[ăđơư\u1EA0-\u1EF9]/i.test(custom)) ? custom : ph(voice)[i];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ═══════════════════ FFMPEG + TTS CACHE ═══════════════════ */
@@ -134,6 +134,28 @@ const silence = fs.readFileSync(SILENCE_PATH);
 
 const ttsCache = new Map();
 const ttsCacheKey = (voice, text, rate) => hash(`${voice}|${text}|${rate}`);
+
+const ALIAS = Object.fromEntries(['Ava', 'Andrew', 'Emma', 'Brian'].map(n => [`vi-VN-${n}Neural`, `en-US-${n}MultilingualNeural`]));
+const GG = 'vi-VN-GoogleNeural';
+const EXTRA = [...Object.keys(ALIAS), GG];
+let edgeFails = 0, edgeDownUntil = 0;
+
+async function googleTts(lang, text, rate) {
+  const parts = text.match(/[\s\S]{1,180}(\s|$)|[\s\S]{1,180}/g) || [];
+  const bufs = [];
+  for (const p of parts) {
+    const r = await fetch(`https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${lang}&q=${encodeURIComponent(p)}`,
+      { signal: AbortSignal.timeout(7000), headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) throw new Error('Google TTS ' + r.status);
+    bufs.push(Buffer.from(await r.arrayBuffer()));
+  }
+  const id = path.join(CACHE_DIR, crypto.randomBytes(6).toString('hex'));
+  try {
+    fs.writeFileSync(id + '.in', Buffer.concat(bufs));
+    await runFfmpeg(['-i', id + '.in', '-af', `atempo=${Math.min(Math.max(rate, 0.5), 2)}`, ...MP3, id + '.out']);
+    return fs.readFileSync(id + '.out');
+  } finally { fs.rmSync(id + '.in', { force: true }); fs.rmSync(id + '.out', { force: true }); }
+}
 
 async function tts(s, text, voiceOverride, rateOverride) {
   const voice = vv(voiceOverride) || vv(s.cfg.voice) || 'vi-VN-HoaiMyNeural';
@@ -151,13 +173,13 @@ async function tts(s, text, voiceOverride, rateOverride) {
     return buf;
   }
 
-  const once = async () => {
+  const once = async name => {
     const t = new MsEdgeTTS();
     let timer;
     try {
       return await Promise.race([
         (async () => {
-          await t.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+          await t.setMetadata(name, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
           const { audioStream } = t.toStream(clean, { rate });
           return new Promise((resolve, reject) => {
             const chunks = [];
@@ -166,17 +188,31 @@ async function tts(s, text, voiceOverride, rateOverride) {
             audioStream.on('end', () => resolve(Buffer.concat(chunks)));
           });
         })(),
-        new Promise((_, reject) => timer = setTimeout(() => reject(new Error('TTS timeout')), 15000))
+        new Promise((_, reject) => timer = setTimeout(() => reject(new Error('TTS timeout')), 7000))
       ]);
     } finally { clearTimeout(timer); try { t.close(); } catch {} }
   };
-  let buf, last;
-  for (let i = 0; i < 4; i++) {
-    try { buf = await once(); if (buf.length) break; }
-    catch (e) { last = e; }
-    await sleep(700 * 2 ** i);
+  const lang = voice.split('-')[0];
+  const auto = s.cfg.autoVoice !== false;
+  const other = voice === langVoice.vi ? 'vi-VN-NamMinhNeural' : langVoice[lang];
+  const plan = voice === GG ? [GG, ...(auto ? [langVoice.vi] : [])]
+    : [voice, voice, ...(auto ? [...(other && other !== voice ? [other] : []), GG] : [])];
+  let buf, last, used;
+  for (const name of plan) {
+    const google = name === GG;
+    if (!google && auto && Date.now() < edgeDownUntil) continue;
+    try {
+      buf = google ? await googleTts(lang, clean, rate) : await once(ALIAS[name] || name);
+      if (!buf.length) throw new Error('âm thanh rỗng');
+      if (!google) edgeFails = 0;
+      used = name; break;
+    } catch (e) {
+      last = e; buf = null;
+      if (!google && ++edgeFails >= 4) { edgeDownUntil = Date.now() + 60000; edgeFails = 0; }
+    }
   }
-  if (!buf?.length) throw new Error('Dịch vụ giọng đọc đang lỗi, đã thử 4 lần: ' + (last?.message || last || 'âm thanh rỗng'));
+  if (!buf) throw new Error('Các giọng đều lỗi: ' + (last?.message || 'dịch vụ đang tạm nghỉ'));
+  if (used !== voice) return buf; // giọng thay thế: không lưu cache
 
   if (buf.length) {
     fs.writeFile(fileCache, buf, () => {});
@@ -377,11 +413,13 @@ function purge(s) {
 
 async function enqueue(s, priority, text, sound = null, xu = 0, voice = null, rate = null) {
   if (!text && !sound) return;
-  if (s.queue.length > 100) {
-    if (priority > 0) { note(s, 'Hàng đợi đầy, bỏ sự kiện ưu tiên thấp', 'warn'); return; }
-    s.queue.splice(50);
+  const cap = { 1: 4, 2: 8, 3: 2, 5: 1 }[priority];
+  if (cap) {
+    const same = s.queue.filter(q => q.priority === priority);
+    if (same.length >= cap) s.queue.splice(s.queue.indexOf(same[0]), 1); // bỏ cái cũ nhất
   }
-  const item = { priority, xu, sound, buf: Buffer.alloc(0), text: String(text || ''), voice, rate, speech: Buffer.alloc(0) };
+  if (s.queue.length > 150) s.queue.pop();
+  const item = { ts: Date.now(), priority, xu, sound, buf: Buffer.alloc(0), text: String(text || ''), voice, rate, speech: Buffer.alloc(0) };
   s.queue.push(item);
   s.queue.sort((a, b) => a.priority - b.priority || (a.priority === 0 ? b.xu - a.xu : 0));
   if (!s.processing) processQueue(s);
@@ -392,7 +430,9 @@ async function processQueue(s) {
   s.processing = true;
   try {
     while (s.queue.length) {
+      if (s.playQueue.length >= 3 && s.queue[0].priority > 0) break;
       const item = s.queue.shift();
+      if (item.priority > 0 && Date.now() - item.ts > 30000) continue;
       const gen = s.gen;
 
       if (item.text) {
@@ -660,7 +700,12 @@ function chat(s, name, text) {
     note(s, `CHAT ${name}: ${text.slice(0, 80)}`, 'chat');
     if (c.translate && AI_KEY) translate(s, name, text);
     else {
-      const voice = pickVoice(s, c.voice);
+      let voice = pickVoice(s, c.voice);
+      if (c.multiVoice) {
+        const l = voice.split('-')[0];
+        const pool = l === 'vi' ? [langVoice.vi, 'vi-VN-NamMinhNeural', ...EXTRA] : [voice, langVoice[l] || voice];
+        voice = pool[parseInt(hash(name).slice(0, 6), 16) % pool.length];
+      }
       enqueue(s, 2, `${name} ${ph(voice)[0]}: ${text}`, null, 0, voice);
     }
   }
@@ -894,7 +939,7 @@ app.get('/api/voices', async (req, res) => {
     }
   }
 
-  res.json(out);
+  res.json([...EXTRA.map(id => [id, 'vi-VN', '']), ...out]);
 });
 
 app.get('/api/say', async (req, res) => {
@@ -1069,9 +1114,10 @@ app.get('/api/radio', (req, res) => {
       if (!tierOf(req.key)) return res.end();
     }
 
-    const need = Math.floor((Date.now() - t0) * 6) + 6000 - sent;
+    const need = Math.floor((Date.now() - t0) * 6) + 12000 - sent;
     if (need < 600) return;
     if (!s.playQueue) s.playQueue = [];
+    if (!s.processing && s.queue.length) processQueue(s);
 
     if (!s.now) { s.now = s.playQueue.shift() || null; s.pos = 0; }
 

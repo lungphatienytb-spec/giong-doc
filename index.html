@@ -116,6 +116,10 @@ nav .on{background:#16866a}
       <input id="thanks" value="Cảm ơn {ten} đã tặng {soluong} {qua}">
     </label>
     <input id="banned" placeholder="Từ cấm, cách nhau dấu phẩy">
+    <label>Đổi nhanh ngôn ngữ đọc (chào, bình luận, quà)
+      <select id="allLang"><option value="">Giữ như đang chọn</option></select></label>
+    <label><input type="checkbox" id="multiVoice"> Đa giọng: mỗi người xem một giọng</label>
+    <label><input type="checkbox" id="autoVoice" checked> Giọng lỗi thì tự đổi giọng khác</label>
     <div data-v="voice" data-n="Giọng đọc bình luận"></div>
     <div data-v="helloVoice" data-n="Giọng chào"></div>
     <div data-v="giftVoice" data-n="Giọng cảm ơn quà"></div>
@@ -290,7 +294,7 @@ nav .on{background:#16866a}
 
 <script>
 const $ = id => document.getElementById(id);
-const F = 'user chat translate trTarget trMode trTemplate trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate trRate translateToVi music bigOnly reply ai idle idleRepeat replyCooldown challenge topic style'.split(' ');
+const F = 'user chat translate trTarget trMode trTemplate trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate trRate multiVoice autoVoice translateToVi music bigOnly reply ai idle idleRepeat replyCooldown challenge topic style'.split(' ');
 
 let device = localStorage.getItem('gdl_device');
 if (!device) {
@@ -374,6 +378,14 @@ async function voices(c) {
     .filter(l => !BANNED_LANGS.has(l.toLowerCase()))
     .map(l => [LN.of(l), l]);
   langs = sortLangs(langs);
+
+  $('allLang').replaceChildren(new Option('Giữ như đang chọn', ''), ...langs.map(x => new Option(x[0], x[1])));
+  $('allLang').onchange = () => {
+    const l = $('allLang').value;
+    if (!l) return;
+    for (const id of ['voice', 'helloVoice', 'giftVoice']) { picker(id).value = l; fill(id, l); }
+    save();
+  };
 
   for (const id of ['trTarget', 'idleLanguage']) {
     c[id] = norm(c[id]);
@@ -757,11 +769,20 @@ async function login(takeover) {
 $('activate').onclick = () => { key = $('key').value.replace(/\s/g, ''); login(); };
 $('move').onclick = () => login(true);
 
+/* Mất tiếng thì tự nối lại */
+let playing = false, retryRadio;
+const startRadio = () => { $('radio').src = url('/api/radio') + '&t=' + Date.now(); $('radio').play().catch(() => {}); };
+for (const ev of ['error', 'ended', 'stalled']) $('radio').addEventListener(ev, () => {
+  if (!playing) return;
+  clearTimeout(retryRadio);
+  retryRadio = setTimeout(() => { if ($('radio').readyState < 3) startRadio(); }, 4000);
+});
+
 /* ═══════════════════ START / STOP ═══════════════════ */
 $('start').onclick = async () => {
   if (!$('user').value.trim()) return alert('Nhập tên TikTok');
-  $('radio').src = url('/api/radio') + '&t=' + Date.now();
-  $('radio').play().catch(() => {});
+  playing = true;
+  startRadio();
   try {
     await api('/api/start', cfg());
     $('status').textContent = 'Đang kết nối...';

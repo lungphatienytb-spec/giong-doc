@@ -61,7 +61,7 @@ nav,.row{display:flex;gap:6px;flex-wrap:wrap}
         <option value="365">1 năm</option>
       </select>
     </div>
-    <button id="make">Tạo key và chép tin nhắn</button>
+    <button id="make">Tạo key</button>
     <div id="made" class="muted"></div>
   </div>
 
@@ -112,7 +112,13 @@ async function api(p, body) {
 }
 
 const msg = k => `Key của bạn: ${k}\nMở ${location.origin} rồi dán key vào.`;
-const copy = t => navigator.clipboard.writeText(t).catch(() => prompt('Chép:', t));
+const copyOld = t => {
+  const a = document.createElement('textarea');
+  a.value = t; document.body.append(a); a.select(); a.setSelectionRange(0, t.length);
+  const ok = document.execCommand('copy'); a.remove();
+  if (!ok) prompt('Giữ để sao chép:', t);
+};
+const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => copyOld(t)) : copyOld(t);
 const left = k => Math.ceil((k.expiry - Date.now() / 1000) / 86400);
 
 function drawStats() {
@@ -221,8 +227,10 @@ $('make').onclick = async () => {
       tier: $('tier').value,
       note: $('note').value
     });
-    $('made').textContent = msg(key);
-    copy(msg(key));
+    const box = Object.assign(document.createElement('textarea'), { value: msg(key), readOnly: true, rows: 4 });
+    const button = (label, text) => Object.assign(document.createElement('button'), {
+      textContent: label, onclick: e => { copy(text); e.target.textContent = 'Đã chép'; } });
+    $('made').replaceChildren(box, button('Sao chép key', key), button('Sao chép tin nhắn', msg(key)));
     $('note').value = '';
     load();
   } catch (e) { alert(e.message); }
