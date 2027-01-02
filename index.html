@@ -26,7 +26,12 @@ nav .on{background:#16866a}
 .card{border:1px solid #2b4037;border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 .muted{color:#a6b8af;font-size:13px}
-.gift-grid button{width:31%;margin:1%;vertical-align:top;font-size:13px}
+.gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-height:320px;overflow:auto}
+.gift-grid button{margin:0;font-size:12px;background:#14231e;border:1px solid #3c554a;padding:8px 4px}
+.gift-grid img{display:block;margin:0 auto 4px}
+#found{max-height:260px;overflow:auto}
+#found .row button:last-child{flex:0 0 76px;min-width:0}
+.chips{display:flex;gap:6px;overflow-x:auto}.chips button{width:auto;white-space:nowrap;font-size:13px;border-radius:99px;background:#29443a}
 .log p{border-bottom:1px solid #30443b;padding:4px 0;margin:0;font-size:13px}
 .toast{position:fixed;right:14px;bottom:14px;background:#14231e;border:1px solid #2b4037;border-left:4px solid #16866a;padding:10px;border-radius:9px;z-index:99;max-width:90vw}
 .rule-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -114,11 +119,7 @@ nav .on{background:#16866a}
     <div data-v="voice" data-n="Giọng đọc bình luận"></div>
     <div data-v="helloVoice" data-n="Giọng chào"></div>
     <div data-v="giftVoice" data-n="Giọng cảm ơn quà"></div>
-    <select id="rate">
-      <option value="1">Tốc độ thường</option>
-      <option value="1.2">Nhanh</option>
-      <option value="0.8">Chậm</option>
-    </select>
+    <label>Tốc độ đọc <b id="rateOut"></b><input id="rate" type="range" min="0.5" max="2" step="0.1" value="1"></label>
   </section>
 
   <!-- ═══ TAB QUÀ ═══ -->
@@ -180,6 +181,8 @@ nav .on{background:#16866a}
       <input id="link" placeholder="Link TikTok hoặc MyInstants">
       <button id="addLink" class="secondary">Lấy âm thanh từ link</button>
 
+      <p class="muted" id="hint">Gợi ý nhanh, bấm để nghe thử:</p>
+      <div class="chips" id="chips"></div>
       <div class="row">
         <input id="q" placeholder="Tìm hiệu ứng MyInstants">
         <button id="find" class="secondary">Tìm</button>
@@ -206,6 +209,8 @@ nav .on{background:#16866a}
       <input id="trTemplate" value="{text}">
     </label>
     <div data-v="trVoice" data-n="Giọng bản dịch"></div>
+    <label>Tốc độ đọc bản dịch <b id="trRateOut"></b><input id="trRate" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+    <label><input type="checkbox" id="translateToVi"> MC AI trả lời tiếng nước ngoài thì đọc thêm bản dịch tiếng Việt</label>
   </section>
 
   <!-- ═══ TAB MC AI ═══ -->
@@ -228,10 +233,10 @@ nav .on{background:#16866a}
     <label>Khoảng cách giữa 2 lần gợi chuyện (giây) <input id="idleRepeat" type="number" value="30"></label>
     <select id="preset">
       <option value="">Chọn mẫu thử thách</option>
-      <option>Chạy địa hình theo mét</option>
-      <option>Đẩy gạch</option>
-      <option>Đẩy bi</option>
-      <option>Thả bóng rơi</option>
+      <option>Chạy đồi</option><option>Chạy địa hình</option><option>Chạy theo mét</option>
+      <option>Nâng kg</option><option>Nhảy theo nhạc</option><option>Xếp gạch</option>
+      <option>Đẩy gạch</option><option>Đẩy bi</option><option>Thả bóng rơi</option>
+      <option value="custom">Tự ghi</option>
     </select>
     <textarea id="challenge" placeholder="Luật thử thách, ví dụ: tặng quà là nhảy"></textarea>
     <textarea id="topic" placeholder="Đang live gì"></textarea>
@@ -246,10 +251,13 @@ nav .on{background:#16866a}
   <!-- ═══ TAB THỐNG KÊ ═══ -->
   <section id="t6" hidden>
     <h3 style="margin:0 0 6px">Thống kê quà đã nhận</h3>
-    <p class="muted">Lưu 7 ngày gần nhất, tự động xóa khi quá hạn. 1 kim cương ≈ 0,005 USD.</p>
+    <p class="muted">Lưu 7 ngày gần nhất, tự động xóa khi quá hạn. Ước tính: xu người xem tặng × tỷ lệ bạn nhận × 0,005 USD, chưa trừ thuế/phí công ty. Đối chiếu với số dư TikTok rồi chỉnh tỷ lệ.</p>
+    <label><input type="checkbox" id="stHide"> Ẩn doanh thu</label>
+    <label><input type="checkbox" id="stGroup"> Gộp theo loại quà</label>
+    <label>Tỷ lệ bạn nhận (%) <input id="stShare" type="number" min="1" max="100" value="50"></label>
     <div class="stat-grid">
       <div class="stat"><b id="stTotalGifts">0</b><span>Tổng lượt quà</span></div>
-      <div class="stat"><b id="stTotalXu">0</b><span>Tổng kim cương</span></div>
+      <div class="stat"><b id="stTotalXu">0</b><span>Tổng xu</span></div>
       <div class="stat"><b id="stRevenue">0₫</b><span>Doanh thu ước tính</span></div>
       <div class="stat"><b id="stKinds">0</b><span>Loại quà</span></div>
     </div>
@@ -282,7 +290,7 @@ nav .on{background:#16866a}
 
 <script>
 const $ = id => document.getElementById(id);
-const F = 'user chat translate trTarget trMode trTemplate trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate music bigOnly reply ai idle idleRepeat replyCooldown challenge topic style'.split(' ');
+const F = 'user chat translate trTarget trMode trTemplate trVoice giftVoice helloVoice mcVoice idleVoice mcName activity idleLanguage join hello follow gift thanks banned voice rate trRate translateToVi music bigOnly reply ai idle idleRepeat replyCooldown challenge topic style'.split(' ');
 
 let device = localStorage.getItem('gdl_device');
 if (!device) {
@@ -298,6 +306,8 @@ let soundMeta = {};
 
 const LN = new Intl.DisplayNames(['vi'], { type: 'language' });
 let V = [], allGifts = [];
+const player = new Audio();
+const play = src => { player.src = src; player.play().catch(() => toast('Không phát được, thử lại')); };
 const el = (t, p = {}) => Object.assign(document.createElement(t), p);
 
 function toast(msg, ms = 3000) {
@@ -331,8 +341,8 @@ document.querySelectorAll('[data-v]').forEach(d => {
   const sel = el('select', { id });
   const b = el('button', { textContent: '🔊 Nghe thử' });
   lang.onchange = () => { fill(id, lang.value); save(); };
-  b.onclick = () => new Audio(url('/api/say') + '&voice=' + sel.value + '&text=' +
-    encodeURIComponent({ vi: 'Xin chào cả nhà' }[lang.value] || 'Hello 123')).play();
+  b.onclick = () => play(url('/api/say') + '&voice=' + sel.value + '&rate=' + $(id === 'trVoice' ? 'trRate' : 'rate').value + '&text=' +
+    encodeURIComponent({ vi: 'Xin chào cả nhà', en: 'Hello everyone', ja: 'みなさん、こんにちは', ko: '여러분 안녕하세요', th: 'สวัสดีทุกคน', id: 'Halo semuanya', es: 'Hola a todos', fr: 'Bonjour à tous', ru: 'Всем привет', de: 'Hallo zusammen', km: 'សួស្តី', lo: 'ສະບາຍດີ', my: 'မင်္ဂလာပါ', ar: 'مرحبا', hi: 'नमस्ते' }[lang.value] || 'Hello'));
   d.append(el('label', { textContent: d.dataset.n }), lang, sel, b);
 });
 
@@ -374,7 +384,7 @@ async function voices(c) {
 
   document.querySelectorAll('[data-v]').forEach(d => {
     const id = d.dataset.v;
-    const l = c[id] ? c[id].split('-').slice(0, -1).join('-') : 'vi-VN';
+    const l = c[id] ? c[id].split('-')[0] : 'vi';
     picker(id).replaceChildren(...langs.map(x => new Option(x[0], x[1])));
     picker(id).value = l;
     fill(id, l, c[id]);
@@ -429,6 +439,7 @@ function filterGifts() {
         $('gname').value = g.name;
         $('min').value = g.xu;
         $('giftPicker').hidden = true;
+        suggest(g.name);
       }
     });
     if (g.img) b.append(el('img', { src: g.img, width: 44, height: 44 }), el('br'));
@@ -466,7 +477,7 @@ function renderPending() {
     return row;
   }));
   $('pendingList').querySelectorAll('button[data-play]').forEach(b => {
-    b.onclick = () => new Audio(url('/api/sound/' + b.dataset.play)).play();
+    b.onclick = () => play(url('/api/sound/' + b.dataset.play));
   });
   $('pendingList').querySelectorAll('button[data-del]').forEach(b => {
     b.onclick = () => {
@@ -526,7 +537,7 @@ $('find').onclick = async () => {
     $('found').replaceChildren(...l.map(x => {
       const r = el('div', { className: 'row' });
       r.append(
-        el('button', { textContent: '▶ ' + x.name, onclick: () => new Audio(x.url).play() }),
+        el('button', { textContent: '▶ ' + x.name, onclick: () => play(x.url) }),
         el('button', { textContent: '+ Thêm', onclick: () => fromUrl(x.url) })
       );
       return r;
@@ -541,6 +552,15 @@ const api_q = async q => {
   if (!r.ok) throw new Error(j.error);
   return j;
 };
+
+const IDEAS = { rose: ['romantic', 'love'], heart: ['kiss', 'love'], gg: ['victory', 'winner'], tiktok: ['dance', 'remix'], lion: ['lion roar', 'epic'] };
+function suggest(gift = '') {
+  const k = Object.keys(IDEAS).find(x => gift.toLowerCase().includes(x));
+  $('hint').textContent = gift ? `Gợi ý nhảy / âm thanh cho ${gift}:` : 'Gợi ý nhanh, bấm để nghe thử:';
+  $('chips').replaceChildren(...[...(IDEAS[k] || []), 'dance', 'vỗ tay', 'wow', 'cười', 'drum roll'].map(w =>
+    el('button', { textContent: w, onclick: () => { $('q').value = w; $('find').click(); } })));
+}
+suggest();
 
 /* ═══════════════════ LƯU RULE ═══════════════════ */
 function resetForm() {
@@ -649,7 +669,7 @@ function draw() {
   }));
 
   $('rules').querySelectorAll('button[data-play]').forEach(b => {
-    b.onclick = () => new Audio(url('/api/sound/' + b.dataset.play)).play();
+    b.onclick = () => play(url('/api/sound/' + b.dataset.play));
   });
 }
 
@@ -717,6 +737,7 @@ async function login(takeover) {
     F.forEach(f => {
       if (c[f] !== undefined) $(f)[$(f).type === 'checkbox' ? 'checked' : 'value'] = c[f];
     });
+    for (const id of ['rate', 'trRate']) $(id).showRate();
     rules = c.rules || [];
     draw();
     renderPending();
@@ -776,13 +797,26 @@ $('gen').onclick = async () => {
   }
 };
 
+const GAME = {
+  'Chạy đồi': '1 xu = 1 mét leo dốc, mục tiêu 500 mét', 'Chạy địa hình': '1 xu = 2 mét, vượt 5 chướng ngại',
+  'Chạy theo mét': '1 xu = 1 mét, mục tiêu 1000 mét', 'Nâng kg': '10 xu = thêm 1 kg, đúng sức và an toàn',
+  'Nhảy theo nhạc': 'mỗi quà nhảy 1 đoạn theo nhạc gắn với quà đó', 'Xếp gạch': '1 xu = 1 viên, mục tiêu xếp tháp 30 viên',
+  'Đẩy gạch': '1 xu = đẩy thêm 1 viên', 'Đẩy bi': '1 xu = 1 lượt đẩy bi', 'Thả bóng rơi': '10 xu = thả 1 bóng'
+};
 $('preset').onchange = e => {
   const v = e.target.value;
   if (!v) return;
-  $('challenge').value = `Thử thách ${v.toLowerCase()}. Tặng quà thì chủ phòng nhảy.`;
-  $('style').value = 'Hào hứng như bình luận viên, hài hước, rủ mọi người đoán kết quả.';
+  if (v === 'custom') { $('challenge').value = ''; return $('challenge').focus(); }
+  $('challenge').value = `Thử thách ${v.toLowerCase()}: ${GAME[v]}.`;
+  $('style').value ||= 'Hào hứng như bình luận viên, hài hước.';
   save();
 };
+for (const id of ['rate', 'trRate']) {
+  const show = () => $(id + 'Out').textContent = $(id).value + '×';
+  $(id).addEventListener('input', show);
+  $(id).showRate = show;
+  show();
+}
 
 /* ═══════════════════ TABS ═══════════════════ */
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
@@ -795,93 +829,53 @@ document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
 });
 
 /* ═══════════════════ THỐNG KÊ QUÀ ═══════════════════ */
-const STATS_KEY = 'gdl_gift_stats';
-const STATS_TTL = 7 * 86400 * 1000;
-const USD_RATE = 26000; // 1 USD ≈ 26.000 VND
-
-function loadStatsRaw() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STATS_KEY) || '[]');
-    const now = Date.now();
-    const filtered = raw.filter(x => now - x.ts < STATS_TTL);
-    if (filtered.length !== raw.length) {
-      localStorage.setItem(STATS_KEY, JSON.stringify(filtered));
+for (const [id, p] of [['stHide', 'checked'], ['stGroup', 'checked'], ['stShare', 'value']]) {
+  const v = localStorage.getItem(id);
+  if (v !== null) $(id)[p] = p === 'checked' ? v === 'true' : v;
+  $(id).onchange = () => { localStorage.setItem(id, $(id)[p]); loadStats(); };
+}
+const money = xu => {
+  if ($('stHide').checked) return '••••';
+  const usd = xu * (Number($('stShare').value) || 50) / 100 * 0.005;
+  return `${usd.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} USD ≈ ${Math.round(usd * 26000).toLocaleString('vi-VN')}₫`;
+};
+async function loadStats() {
+  if (!ready) return;
+  let list;
+  try { list = await api('/api/stats'); } catch (e) { return toast(e.message); }
+  const total = list.reduce((a, x) => a + x.xu, 0); // x.xu đã là tổng của lượt
+  $('stTotalGifts').textContent = list.reduce((a, x) => a + x.count, 0);
+  $('stTotalXu').textContent = total.toLocaleString('vi-VN');
+  $('stKinds').textContent = new Set(list.map(x => x.name)).size;
+  $('stRevenue').textContent = money(total);
+  let rows = [...list].reverse();
+  if ($('stGroup').checked) {
+    const g = {};
+    for (const x of list) {
+      g[x.name] ||= { ...x, xu: 0, count: 0, from: '' };
+      g[x.name].xu += x.xu; g[x.name].count += x.count;
     }
-    return filtered;
-  } catch { return []; }
-}
-
-function saveStatsRaw(list) {
-  localStorage.setItem(STATS_KEY, JSON.stringify(list));
-}
-
-function addGiftStat(name, xu, count = 1, img = '') {
-  if (!name) return;
-  const list = loadStatsRaw();
-  list.push({ name, xu: Number(xu) || 0, count, img, ts: Date.now() });
-  saveStatsRaw(list);
-  if (!$('t6').hidden) loadStats();
-}
-
-function loadStats() {
-  const list = loadStatsRaw();
-  const byName = {};
-  let totalGifts = 0, totalXu = 0;
-
-  for (const x of list) {
-    totalGifts += x.count;
-    totalXu += x.xu * x.count;
-    if (!byName[x.name]) byName[x.name] = { name: x.name, count: 0, xu: 0, img: x.img || '' };
-    byName[x.name].count += x.count;
-    byName[x.name].xu += x.xu * x.count;
-    if (x.img) byName[x.name].img = x.img;
+    rows = Object.values(g).sort((a, b) => b.xu - a.xu);
   }
-
-  const sorted = Object.values(byName).sort((a, b) => b.xu - a.xu);
-
-  $('stTotalGifts').textContent = totalGifts;
-  $('stTotalXu').textContent = totalXu;
-  $('stKinds').textContent = sorted.length;
-  // 1 kim cương ≈ 0,005 USD
-  const usd = totalXu * 0.005;
-  $('stRevenue').textContent = usd.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' USD ≈ ' +
-    (usd * USD_RATE).toLocaleString('vi-VN') + '₫';
-
-  $('giftStats').replaceChildren(...sorted.map(g => {
-    const row = document.createElement('div');
-    row.className = 'gift-row';
-    const usd = g.xu * 0.005;
-    row.innerHTML = `
-      ${g.img ? `<img src="${g.img}" alt="">` : ''}
-      <div class="info">
-        <b>${g.name}</b>
-        <span class="muted">${g.count} lượt · ${g.xu.toLocaleString('vi-VN')} kim cương</span>
-      </div>
-      <div class="num">
-        <b>${usd.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} USD</b>
-        <span class="muted">≈ ${(usd * USD_RATE).toLocaleString('vi-VN')}₫</span>
-      </div>
-    `;
+  $('giftStats').replaceChildren(...rows.map(x => {
+    const row = el('div', { className: 'gift-row' });
+    const info = el('div', { className: 'info' });
+    info.append(el('b', { textContent: `${x.name} ×${x.count}` }),
+      el('span', { className: 'muted', textContent: `${x.from ? x.from + ', ' + new Date(x.ts).toLocaleString('vi-VN') + ', ' : ''}${x.xu} xu` }));
+    if (x.img) row.append(el('img', { src: x.img, alt: '' }));
+    row.append(info, el('div', { className: 'num', textContent: money(x.xu) }));
     return row;
   }));
-
-  if (!sorted.length) {
-    $('giftStats').innerHTML = '<p class="muted">Chưa có quà nào trong 7 ngày gần đây.</p>';
-  }
+  if (!rows.length) $('giftStats').textContent = 'Chưa có quà nào trong 7 ngày gần đây.';
 }
-
 $('stRefresh').onclick = loadStats;
-$('stClear').onclick = () => {
-  if (!confirm('Xóa toàn bộ lịch sử quà?')) return;
-  localStorage.removeItem(STATS_KEY);
-  loadStats();
-};
+$('stClear').onclick = () => confirm('Xóa toàn bộ lịch sử quà?') && api('/api/stats-clear', {}).then(loadStats);
 
 /* ═══════════════════ LOGS ═══════════════════ */
 let allLogs = [];
 
 $('logFilter').onchange = renderLogs;
-$('logClear').onclick = () => { allLogs = []; renderLogs(); };
+$('logClear').onclick = () => api('/api/log-clear', {}).then(() => { allLogs = []; renderLogs(); }).catch(e => toast(e.message));
 $('logDownload').onclick = () => {
   const blob = new Blob([allLogs.map(l => l.text).join('\n')], { type: 'text/plain' });
   const a = document.createElement('a');
@@ -928,9 +922,9 @@ setInterval(async () => {
       txt.textContent = 'Đang chờ phòng vắng…';
     }
 
-    if (s.lastGift && s.lastGift.ts > (lastState.lastGiftTs || 0)) {
-      addGiftStat(s.lastGift.name, s.lastGift.xu, s.lastGift.count || 1, s.lastGift.img || '');
-      lastState.lastGiftTs = s.lastGift.ts;
+    if (s.lastGift && s.lastGift.ts > (lastState.ts || 0)) {
+      lastState.ts = s.lastGift.ts;
+      if (!$('t6').hidden) loadStats();
     }
 
     allLogs = (s.log || []).map(t => typeof t === 'string' ? { type: 'info', text: t } : t);
@@ -940,7 +934,6 @@ setInterval(async () => {
 
 /* ═══════════════════ KHỞI ĐỘNG ═══════════════════ */
 if (key) { $('key').value = key; login(); }
-loadStats();
 
 /* ═══════════════════ iOS AUDIO UNLOCK ═══════════════════ */
 document.addEventListener('touchstart', function unlock() {
