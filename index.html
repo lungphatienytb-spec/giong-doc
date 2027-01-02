@@ -93,6 +93,8 @@ nav .on{background:#16866a}
   </div>
   <audio id="radio" controls playsinline preload="auto"></audio>
   <p id="status"></p>
+  <button id="diag" class="secondary">🩺 Kiểm tra hệ thống</button>
+  <pre id="diagOut" class="muted" style="white-space:pre-wrap"></pre>
 
   <nav>
     <button data-t="t1" class="on">Đọc</button>
@@ -226,8 +228,8 @@ nav .on{background:#16866a}
       <option value="high">Khuấy động</option>
     </select>
     <div data-v="mcVoice" data-n="Giọng MC trả lời"></div>
-    <div data-v="idleVoice" data-n="Giọng khi vắng"></div>
-    <label>Ngôn ngữ khi vắng <select id="idleLanguage"><option value="auto">Tự động</option></select></label>
+    <div data-v="idleVoice" data-n="Ngôn ngữ và giọng khi vắng (MC viết và đọc theo ngôn ngữ này)"></div>
+    <label hidden>Ngôn ngữ khi vắng <select id="idleLanguage"><option value="auto">Tự động</option></select></label>
     <button id="gen">AI viết kịch bản</button>
     <pre id="script" style="white-space:pre-wrap"></pre>
     <label><input type="checkbox" id="reply"> Trả lời bình luận</label>
@@ -336,6 +338,19 @@ function sortLangs(list) {
   });
 }
 
+const SAMPLE = {
+  vi: ['Chào {ten} đã vào phòng', 'Cảm ơn {ten} đã tặng {soluong} {qua}'], en: ['Welcome {ten}', 'Thank you {ten} for {soluong} {qua}'],
+  ja: ['{ten}さん、いらっしゃい', '{ten}さん、{qua}を{soluong}個ありがとう'], ko: ['{ten}님 어서 오세요', '{ten}님 {qua} {soluong}개 감사합니다'],
+  th: ['ยินดีต้อนรับ {ten}', 'ขอบคุณ {ten} สำหรับ {qua} {soluong} ชิ้น'], id: ['Selamat datang {ten}', 'Terima kasih {ten} untuk {soluong} {qua}'],
+  es: ['Bienvenido {ten}', 'Gracias {ten} por {soluong} {qua}'], fr: ['Bienvenue {ten}', 'Merci {ten} pour {soluong} {qua}']
+};
+function localize(id, l) {
+  const i = { helloVoice: 0, giftVoice: 1 }[id];
+  if (i === undefined) return;
+  const box = $(i ? 'thanks' : 'hello');
+  if (Object.values(SAMPLE).some(p => p[i] === box.value)) box.value = (SAMPLE[l] || SAMPLE.en)[i];
+}
+
 /* ═══════════════════ VOICE PICKERS ═══════════════════ */
 const BANNED_LANGS = new Set(['zh', 'cmn', 'yue']);
 
@@ -344,7 +359,7 @@ document.querySelectorAll('[data-v]').forEach(d => {
   const lang = el('select');
   const sel = el('select', { id });
   const b = el('button', { textContent: '🔊 Nghe thử' });
-  lang.onchange = () => { fill(id, lang.value); save(); };
+  lang.onchange = () => { fill(id, lang.value); localize(id, lang.value); save(); };
   b.onclick = () => play(url('/api/say') + '&voice=' + sel.value + '&rate=' + $(id === 'trVoice' ? 'trRate' : 'rate').value + '&text=' +
     encodeURIComponent({ vi: 'Xin chào cả nhà', en: 'Hello everyone', ja: 'みなさん、こんにちは', ko: '여러분 안녕하세요', th: 'สวัสดีทุกคน', id: 'Halo semuanya', es: 'Hola a todos', fr: 'Bonjour à tous', ru: 'Всем привет', de: 'Hallo zusammen', km: 'សួស្តី', lo: 'ສະບາຍດີ', my: 'မင်္ဂလာပါ', ar: 'مرحبا', hi: 'नमस्ते' }[lang.value] || 'Hello'));
   d.append(el('label', { textContent: d.dataset.n }), lang, sel, b);
@@ -383,7 +398,7 @@ async function voices(c) {
   $('allLang').onchange = () => {
     const l = $('allLang').value;
     if (!l) return;
-    for (const id of ['voice', 'helloVoice', 'giftVoice']) { picker(id).value = l; fill(id, l); }
+    for (const id of ['voice', 'helloVoice', 'giftVoice']) { picker(id).value = l; fill(id, l); localize(id, l); }
     save();
   };
 
@@ -770,13 +785,15 @@ $('activate').onclick = () => { key = $('key').value.replace(/\s/g, ''); login()
 $('move').onclick = () => login(true);
 
 /* Mất tiếng thì tự nối lại */
-let playing = false, retryRadio;
-const startRadio = () => { $('radio').src = url('/api/radio') + '&t=' + Date.now(); $('radio').play().catch(() => {}); };
-for (const ev of ['error', 'ended', 'stalled']) $('radio').addEventListener(ev, () => {
-  if (!playing) return;
-  clearTimeout(retryRadio);
-  retryRadio = setTimeout(() => { if ($('radio').readyState < 3) startRadio(); }, 4000);
-});
+let playing = false, lastTime = 0, frozen = 0;
+const startRadio = () => { frozen = 0; $('radio').src = url('/api/radio') + '&t=' + Date.now(); $('radio').play().catch(() => {}); };
+setInterval(() => {
+  const a = $('radio');
+  if (!playing || (a.paused && !a.error && !a.ended)) return;
+  frozen = a.currentTime === lastTime ? frozen + 1 : 0;
+  lastTime = a.currentTime;
+  if (a.error || a.ended || frozen >= 5) startRadio();
+}, 2000);
 
 /* ═══════════════════ START / STOP ═══════════════════ */
 $('start').onclick = async () => {
@@ -789,6 +806,11 @@ $('start').onclick = async () => {
   } catch (e) { $('status').textContent = e.message; }
 };
 
+$('diag').onclick = async () => {
+  $('diagOut').textContent = 'Đang kiểm tra, đợi khoảng 30 giây…';
+  try { $('diagOut').textContent = (await api('/api/diag')).join('\n'); }
+  catch (e) { $('diagOut').textContent = e.message; }
+};
 $('stop').onclick = () => api('/api/skip', {});
 
 /* ═══════════════════ AI SCRIPT ═══════════════════ */
